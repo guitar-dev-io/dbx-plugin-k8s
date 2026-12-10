@@ -12,6 +12,7 @@ import {
   IconArrowsHorizontal,
   IconArrowsLeftRight,
   IconLayoutDashboard,
+  IconSitemap,
   IconBell,
   IconBox,
   IconBoxMultiple,
@@ -75,6 +76,7 @@ const iconMap = {
   IconStar,
   IconArrowsLeftRight,
   IconLayoutDashboard,
+  IconSitemap,
 }
 
 const getIconName = (iconComponent: React.ComponentType): string => {
@@ -127,6 +129,7 @@ interface SidebarConfigProviderProps {
 const defaultMenus: DefaultMenus = {
   'sidebar.groups.cluster': [
     { titleKey: 'nav.overview', url: '/', icon: IconLayoutDashboard },
+    { titleKey: 'nav.resourceDiagram', url: '/resource-diagram', icon: IconSitemap },
     { titleKey: 'nav.nodes', url: '/nodes', icon: IconServer2 },
     {
       titleKey: 'nav.namespaces',
@@ -212,7 +215,7 @@ const defaultMenus: DefaultMenus = {
   ],
 }
 
-const CURRENT_CONFIG_VERSION = 5
+const CURRENT_CONFIG_VERSION = 6
 const sidebarStorageKey = () => `dbx:kite:${(window as unknown as {dbxPlugin?: {context?: {connectionId?: string}}}).dbxPlugin?.context?.connectionId || 'unbound'}:sidebar-config`
 // Items shown under Quick Access for new and migrated setups.
 const DEFAULT_PINNED_ITEM_IDS = [
