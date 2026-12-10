@@ -1,4 +1,5 @@
 import { getDBXTransport } from '@/lib/dbx-transport'
+import { listKubeContexts } from '@/lib/kube-contexts'
 
 export type ForwardResource = 'pods' | 'services' | 'deployments'
 
@@ -16,6 +17,8 @@ export type SavedForward = {
   createdAt: string
   /** Restart this forward whenever the cluster connection opens (handled by the backend). */
   autoStart?: boolean
+  /** Kubeconfig context the forward was created in. */
+  context?: string
 }
 
 /** A running forward as reported by the backend (port-forward/list). */
@@ -34,6 +37,8 @@ export type LiveForward = {
   name?: string
   pod?: string
   startedAt?: string
+  /** Kubeconfig context the forward runs against. */
+  context?: string
 }
 
 export type DeclaredPort = { port: number; name?: string }
@@ -80,14 +85,36 @@ export function declaredPorts(resource: ForwardResource, object?: unknown): Decl
   return out
 }
 
+/** Kubeconfig context the connection currently uses ('' when unknown). */
+export async function currentKubeContext(): Promise<string> {
+  try {
+    return (await listKubeContexts())?.current || ''
+  } catch {
+    return ''
+  }
+}
+
+/** Forwards of one context. Entries saved before contexts were tracked count as the current one. */
+export const inContext = <T extends { context?: string }>(items: T[], context: string): T[] =>
+  items.filter((item) => !item.context || item.context === context)
+
+/** Every remembered forward of the connection, across all of its contexts. */
 export async function loadSavedForwards(): Promise<SavedForward[]> {
   const result = await transport().rpc<{ values?: Record<string, string> }>('ui/preferences-get', {})
+  let items: SavedForward[]
   try {
     const parsed = JSON.parse(result?.values?.[PREF_KEY] || '[]')
-    return Array.isArray(parsed) ? parsed : []
+    items = Array.isArray(parsed) ? parsed : []
   } catch {
     return []
   }
+  if (!items.some((item) => !item.context)) return items
+  // Forwards saved before contexts were tracked belong to the context in use now.
+  const context = await currentKubeContext()
+  if (!context) return items
+  items = items.map((item) => (item.context ? item : { ...item, context }))
+  await transport().rpc('ui/preferences-set', { key: PREF_KEY, value: JSON.stringify(items) }).catch(() => {})
+  return items
 }
 
 async function storeSavedForwards(items: SavedForward[]) {
@@ -109,8 +136,16 @@ async function open(target: Omit<SavedForward, 'id' | 'local' | 'createdAt'>, lo
   })
 }
 
-const sameTarget = (a: SavedForward, b: { resource: string; namespace: string; name: string; remote: number }) =>
-  a.resource === b.resource && a.namespace === b.namespace && a.name === b.name && a.remote === b.remote
+const sameTarget = (
+  a: SavedForward,
+  b: { resource: string; namespace: string; name: string; remote: number },
+  context: string
+) =>
+  (a.context ?? context) === context &&
+  a.resource === b.resource &&
+  a.namespace === b.namespace &&
+  a.name === b.name &&
+  a.remote === b.remote
 
 /**
  * Start (or restart) a forward. Tries the preferred local port first (the
@@ -124,8 +159,9 @@ export async function startForward(target: {
   remote: number
   local?: number
 }): Promise<{ forward: SavedForward; live: LiveForward }> {
+  const context = await currentKubeContext()
   const saved = await loadSavedForwards()
-  const existing = saved.find((item) => sameTarget(item, target))
+  const existing = saved.find((item) => sameTarget(item, target, context))
   const preferred = target.local ?? existing?.local ?? (target.remote >= 1024 ? target.remote : 0)
   let live: LiveForward
   try {
@@ -137,7 +173,9 @@ export async function startForward(target: {
   if (live.error) throw new Error(live.error)
   const bound = live.ports?.[0]?.Local ?? preferred
   const forward: SavedForward = {
-    id: existing?.id ?? `${target.resource}/${target.namespace}/${target.name}:${target.remote}`,
+    id:
+      existing?.id ??
+      `${context ? `${context}/` : ''}${target.resource}/${target.namespace}/${target.name}:${target.remote}`,
     resource: target.resource,
     namespace: target.namespace,
     name: target.name,
@@ -145,6 +183,7 @@ export async function startForward(target: {
     local: bound,
     sessionId: live.sessionId,
     autoStart: existing?.autoStart,
+    context: context || existing?.context,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   }
   const next = existing

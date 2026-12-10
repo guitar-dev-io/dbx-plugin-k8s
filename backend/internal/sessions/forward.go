@@ -203,12 +203,16 @@ func (m *Manager) forward(ctx context.Context, c *kube.Client, connection string
 	if e != nil {
 		return nil, e
 	}
-	s, e := m.open(c.Context, connection, "port-forward")
+	// The forward holds its client, so it keeps running after the connection
+	// switches to another context and replaces the active client.
+	c.Retain()
+	s, e := m.openWithCleanup(c.Context, connection, "port-forward", func() error { c.Release(); return nil })
 	if e != nil {
+		c.Release()
 		return nil, e
 	}
 	s.mu.Lock()
-	s.target = &ForwardTarget{Resource: p.Resource, Namespace: p.Namespace, Name: p.Name, Pod: pod.Name, StartedAt: time.Now()}
+	s.target = &ForwardTarget{Resource: p.Resource, Namespace: p.Namespace, Name: p.Name, Pod: pod.Name, Context: c.ContextName, StartedAt: time.Now()}
 	s.mu.Unlock()
 
 	dial := func(podName string) httpstream.Dialer {

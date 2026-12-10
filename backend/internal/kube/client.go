@@ -60,6 +60,9 @@ type Client struct {
 	searchIndexMu       sync.Mutex
 	searchIndex         *SearchIndex
 	searchIndexKey      string
+	refMu               sync.Mutex
+	refs                int
+	closed              bool
 }
 
 // New leaves HTTP request timeouts to callers so exec/log/watch streams aren't
@@ -67,7 +70,7 @@ type Client struct {
 func New(config *rest.Config, namespace, contextName string) (*Client, error) {
 	cfg := rest.CopyConfig(config)
 	cfg.Timeout = 0
-	cfg.UserAgent = "dbx-plugin-k8s/0.1.43"
+	cfg.UserAgent = "dbx-plugin-k8s/0.1.44"
 	transport, err := rest.HTTPClientFor(cfg)
 	if err != nil {
 		return nil, err
@@ -102,12 +105,42 @@ func New(config *rest.Config, namespace, contextName string) (*Client, error) {
 		Namespace: namespace, ContextName: contextName, cancel: cancel, httpClient: transport, Discovery: discoveryClient}, nil
 }
 
+// Retain keeps the client's context alive across Close until a matching
+// Release. Port forwards hold one, so they keep running after the connection
+// switches to another kubeconfig context and replaces its active client.
+func (c *Client) Retain() {
+	c.refMu.Lock()
+	c.refs++
+	c.refMu.Unlock()
+}
+
+// Release drops a Retain. A client that was closed meanwhile is cancelled
+// once its last holder lets go.
+func (c *Client) Release() {
+	c.refMu.Lock()
+	if c.refs > 0 {
+		c.refs--
+	}
+	cancel := c.closed && c.refs == 0
+	c.refMu.Unlock()
+	if cancel && c.cancel != nil {
+		c.cancel()
+	}
+}
+
+// Close releases the caches and background work of the client. Its context is
+// cancelled right away unless a holder called Retain, in which case the last
+// Release cancels it.
 func (c *Client) Close() {
 	c.once.Do(func() {
 		c.closeDiscoveryCache()
 		c.ClearSearchResourceCache()
 		c.SearchIndex().Close()
-		if c.cancel != nil {
+		c.refMu.Lock()
+		c.closed = true
+		cancel := c.refs == 0
+		c.refMu.Unlock()
+		if cancel && c.cancel != nil {
 			c.cancel()
 		}
 		if c.httpClient != nil {

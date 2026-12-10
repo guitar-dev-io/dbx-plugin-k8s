@@ -120,7 +120,7 @@ func (p *plugin) autoStartForwards(id string, c *kube.Client) {
 		return
 	}
 	values, _ := m["values"].(map[string]string)
-	items := sessions.ParseAutoForwards(values[forwardsPreferenceKey])
+	items := sessions.ForContext(sessions.ParseAutoForwards(values[forwardsPreferenceKey]), c.ContextName)
 	if len(items) == 0 {
 		return
 	}

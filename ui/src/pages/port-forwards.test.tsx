@@ -136,4 +136,47 @@ describe('PortForwardsPage', () => {
     fireEvent.click(toggle)
     await waitFor(() => expect(JSON.parse(store)[0].autoStart).toBe(true))
   })
+
+  it('lists only the current cluster and counts forwards running in others', async () => {
+    const store = JSON.stringify([
+      saved({ id: 'a', name: 'mongo-a', context: 'ctx-a', sessionId: undefined }),
+      saved({ id: 'b', name: 'mongo-b', context: 'ctx-b', sessionId: 'sb' }),
+    ])
+    installBridge(async (method) => {
+      if (method === 'kube/contexts') return { current: 'ctx-a', contexts: [] }
+      if (method === 'ui/preferences-get') return { values: { portForwards: store } }
+      if (method === 'port-forward/list')
+        return [{ sessionId: 'sb', ready: true, context: 'ctx-b', resource: 'pods', namespace: 'default', name: 'mongo-b' }]
+      return {}
+    })
+    render(
+      <MemoryRouter>
+        <PortForwardsPage />
+      </MemoryRouter>
+    )
+    expect(await screen.findByText('mongo-a')).toBeInTheDocument()
+    expect(screen.queryByText('mongo-b')).not.toBeInTheDocument()
+    expect(screen.getByText(/1 more forward is running in other clusters/)).toBeInTheDocument()
+  })
+
+  it('assigns forwards saved before contexts existed to the current cluster', async () => {
+    let store = JSON.stringify([saved({ sessionId: undefined })])
+    installBridge(async (method, params) => {
+      if (method === 'kube/contexts') return { current: 'ctx-a', contexts: [] }
+      if (method === 'ui/preferences-get') return { values: { portForwards: store } }
+      if (method === 'ui/preferences-set') {
+        store = String(params.value)
+        return { values: {} }
+      }
+      if (method === 'port-forward/list') return []
+      return {}
+    })
+    render(
+      <MemoryRouter>
+        <PortForwardsPage />
+      </MemoryRouter>
+    )
+    expect(await screen.findByText('web')).toBeInTheDocument()
+    await waitFor(() => expect(JSON.parse(store)[0].context).toBe('ctx-a'))
+  })
 })

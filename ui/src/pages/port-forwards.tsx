@@ -11,7 +11,9 @@ import { toast } from 'sonner'
 
 import {
   FORWARDS_CHANGED,
+  currentKubeContext,
   forwardUrl,
+  inContext,
   listLiveForwards,
   loadSavedForwards,
   removeForwards,
@@ -118,11 +120,15 @@ export function PortForwardsPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
 
+  const [elsewhere, setElsewhere] = useState(0)
+
   const load = useCallback(async () => {
     try {
-      const [s, l] = await Promise.all([loadSavedForwards(), listLiveForwards()])
-      setSaved(s)
-      setLive(l)
+      const [s, l, context] = await Promise.all([loadSavedForwards(), listLiveForwards(), currentKubeContext()])
+      // Forwards of other contexts keep running; this page lists the current cluster's.
+      setSaved(inContext(s, context))
+      setLive(inContext(l, context))
+      setElsewhere(l.filter((f) => f.context && f.context !== context && f.ready && !f.closed && !f.error).length)
       setError('')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
@@ -236,6 +242,12 @@ export function PortForwardsPage() {
           Clear Stopped
         </Button>
       </div>
+
+      {elsewhere > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {elsewhere} more {elsewhere === 1 ? 'forward is' : 'forwards are'} running in other clusters. Switch cluster to see {elsewhere === 1 ? 'it' : 'them'}.
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

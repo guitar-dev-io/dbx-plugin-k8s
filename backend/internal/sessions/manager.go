@@ -65,10 +65,12 @@ type session struct {
 // ForwardTarget records what a port-forward session points at so the UI can
 // show an overview of active forwards.
 type ForwardTarget struct {
-	Resource  string    `json:"resource"`
-	Namespace string    `json:"namespace"`
-	Name      string    `json:"name"`
-	Pod       string    `json:"pod"`
+	Resource  string `json:"resource"`
+	Namespace string `json:"namespace"`
+	Name      string `json:"name"`
+	Pod       string `json:"pod"`
+	// Context is the kubeconfig context the forward runs against.
+	Context   string    `json:"context,omitempty"`
 	StartedAt time.Time `json:"startedAt"`
 }
 
@@ -355,6 +357,18 @@ func (m *Manager) read(connection, id string) (Result, error) {
 	return result, nil
 }
 func (m *Manager) CloseConnection(id string) {
+	m.closeConnection(id, nil)
+}
+
+// CloseConnectionKeepingForwards closes the connection's sessions except the
+// port forwards for which keep(context) is true. Forwards hold their own
+// client, so those that stay open keep working after the connection's active
+// context changes.
+func (m *Manager) CloseConnectionKeepingForwards(id string, keep func(context string) bool) {
+	m.closeConnection(id, keep)
+}
+
+func (m *Manager) closeConnection(id string, keep func(context string) bool) {
 	m.mu.Lock()
 	var sessions []*session
 	var downloads []*managedDownload
@@ -365,10 +379,22 @@ func (m *Manager) CloseConnection(id string) {
 		}
 	}
 	for key, s := range m.all {
-		if s.connection == id {
-			sessions = append(sessions, s)
-			delete(m.all, key)
+		if s.connection != id {
+			continue
 		}
+		if keep != nil && s.kind == "port-forward" {
+			s.mu.Lock()
+			forwardContext := ""
+			if s.target != nil {
+				forwardContext = s.target.Context
+			}
+			s.mu.Unlock()
+			if keep(forwardContext) {
+				continue
+			}
+		}
+		sessions = append(sessions, s)
+		delete(m.all, key)
 	}
 	m.mu.Unlock()
 	for _, download := range downloads {

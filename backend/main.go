@@ -83,7 +83,11 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 		if e != nil {
 			return nil, classify(e)
 		}
-		p.sessions.CloseConnection(id)
+		// Reconnecting replaces this context's client, so its forwards restart
+		// below. Forwards of other contexts run on clients of their own and stay.
+		p.sessions.CloseConnectionKeepingForwards(id, func(forwardContext string) bool {
+			return forwardContext != "" && forwardContext != c.ContextName
+		})
 		p.connections.Put(id, c)
 		p.connections.SetValues(id, connectValues)
 		i.ConnectionID = id
@@ -116,7 +120,9 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 		if e != nil {
 			return nil, classify(e)
 		}
-		p.sessions.CloseConnection(id)
+		// Port forwards keep running on the client they were opened with; only
+		// the sessions that follow the active context (logs, terminals, watches) close.
+		p.sessions.CloseConnectionKeepingForwards(id, func(string) bool { return true })
 		p.connections.Put(id, c)
 		p.connections.SetValues(id, base)
 		p.saveContext(id, name)
@@ -372,7 +378,7 @@ func main() {
 	p := &plugin{connections: connection.New(), sessions: sessions.New()}
 	defer p.connections.Close()
 	defer p.sessions.Close()
-	s := dbx.NewServer(dbx.Metadata{ID: "io.local.k8s", Version: "0.1.43", Capabilities: []string{"connections", "events", "mcp"}}, p)
+	s := dbx.NewServer(dbx.Metadata{ID: "io.local.k8s", Version: "0.1.44", Capabilities: []string{"connections", "events", "mcp"}}, p)
 	if e := s.Serve(); e != nil {
 		log.Fatal(e)
 	}

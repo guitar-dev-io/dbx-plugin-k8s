@@ -17,6 +17,9 @@ type AutoForward struct {
 	Name      string
 	Local     int
 	Remote    int
+	// Context is the kubeconfig context the forward was saved for. Empty means
+	// it was saved before forwards were tracked per context.
+	Context string
 }
 
 // ParseAutoForwards reads the UI's saved port-forward list (the "portForwards"
@@ -30,6 +33,7 @@ func ParseAutoForwards(value string) []AutoForward {
 		Remote    int    `json:"remote"`
 		Local     int    `json:"local"`
 		AutoStart bool   `json:"autoStart"`
+		Context   string `json:"context"`
 	}
 	if json.Unmarshal([]byte(value), &saved) != nil {
 		return nil
@@ -45,7 +49,20 @@ func ParseAutoForwards(value string) []AutoForward {
 		if s.Local < 0 || s.Local > 65535 {
 			s.Local = 0
 		}
-		out = append(out, AutoForward{s.Resource, s.Namespace, s.Name, s.Local, s.Remote})
+		out = append(out, AutoForward{s.Resource, s.Namespace, s.Name, s.Local, s.Remote, s.Context})
+	}
+	return out
+}
+
+// ForContext returns the items saved for the given kubeconfig context. Items
+// saved before forwards were tracked per context have no context and belong to
+// whichever context the connection opens with.
+func ForContext(items []AutoForward, context string) []AutoForward {
+	var out []AutoForward
+	for _, it := range items {
+		if it.Context == "" || it.Context == context {
+			out = append(out, it)
+		}
 	}
 	return out
 }

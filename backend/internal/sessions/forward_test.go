@@ -184,7 +184,7 @@ func TestParseAutoForwards(t *testing.T) {
 		{"namespace":"","name":"bad","remote":80,"autoStart":true},
 		{"namespace":"a","name":"badport","remote":0,"autoStart":true}
 	]`)
-	want := []AutoForward{{"services", "a", "db", 15432, 5432}, {"pods", "a", "web", 0, 8080}}
+	want := []AutoForward{{"services", "a", "db", 15432, 5432, ""}, {"pods", "a", "web", 0, 8080, ""}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %+v want %+v", got, want)
 	}
@@ -216,9 +216,9 @@ func TestAutoStartFallsBackToFreePortAndCountsSuccesses(t *testing.T) {
 		return nil, nil
 	}
 	n := m.AutoStart(context.Background(), nil, "c", []AutoForward{
-		{"pods", "ns", "busy", 9000, 80},
-		{"pods", "ns", "gone", 0, 81},
-		{"pods", "ns", "ok", 7000, 82},
+		{"pods", "ns", "busy", 9000, 80, ""},
+		{"pods", "ns", "gone", 0, 81, ""},
+		{"pods", "ns", "ok", 7000, 82, ""},
 	})
 	if n != 2 {
 		t.Fatalf("started %d, want 2", n)
@@ -226,5 +226,52 @@ func TestAutoStartFallsBackToFreePortAndCountsSuccesses(t *testing.T) {
 	want := "busy=9000:80,busy=0:80,gone=0:81,ok=7000:82"
 	if got := strings.Join(requested, ","); got != want {
 		t.Fatalf("requests %s, want %s", got, want)
+	}
+}
+
+func TestForContextKeepsOwnAndUnscopedItems(t *testing.T) {
+	items := []AutoForward{
+		{"pods", "ns", "legacy", 0, 1, ""},
+		{"pods", "ns", "a", 0, 2, "ctx-a"},
+		{"pods", "ns", "b", 0, 3, "ctx-b"},
+	}
+	got := ForContext(items, "ctx-a")
+	if len(got) != 2 || got[0].Name != "legacy" || got[1].Name != "a" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestParseAutoForwardsReadsContext(t *testing.T) {
+	got := ParseAutoForwards(`[{"namespace":"ns","name":"m","remote":27017,"autoStart":true,"context":"ctx-b"}]`)
+	if len(got) != 1 || got[0].Context != "ctx-b" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+// Switching the active context must leave forwards of the old context running
+// while still closing the sessions that follow the active client.
+func TestCloseConnectionKeepingForwardsKeepsSelectedForwards(t *testing.T) {
+	m := New()
+	defer m.Close()
+	keptA, _ := m.open(context.Background(), "a", "port-forward")
+	keptA.target = &ForwardTarget{Context: "ctx-1"}
+	droppedA, _ := m.open(context.Background(), "a", "port-forward")
+	droppedA.target = &ForwardTarget{Context: "ctx-2"}
+	logs, _ := m.open(context.Background(), "a", "logs")
+	other, _ := m.open(context.Background(), "b", "port-forward")
+
+	m.CloseConnectionKeepingForwards("a", func(c string) bool { return c == "ctx-1" })
+
+	if keptA.ctx.Err() != nil {
+		t.Fatal("forward of the kept context was closed")
+	}
+	if droppedA.ctx.Err() == nil || logs.ctx.Err() == nil {
+		t.Fatal("forward of the replaced context or a logs session kept running")
+	}
+	if other.ctx.Err() != nil {
+		t.Fatal("another connection was affected")
+	}
+	if _, err := m.get("a", keptA.id); err != nil {
+		t.Fatalf("kept forward is no longer listed: %v", err)
 	}
 }
