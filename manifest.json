@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.local.k8s",
   "name": "K8s Manager",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "publisher": "local",
   "description": "Manage Kubernetes clusters, workloads and resources from DBX.",
   "icon": "assets/plugin.png",

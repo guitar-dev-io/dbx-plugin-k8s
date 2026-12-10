@@ -56,6 +56,7 @@ function stateOf(live?: LiveForward): Row['state'] {
   if (!live) return 'stopped'
   if (live.error) return 'error'
   if (live.closed) return 'stopped'
+  if (live.reconnecting) return 'connecting'
   return live.ready ? 'active' : 'connecting'
 }
 
@@ -263,7 +264,7 @@ export function PortForwardsPage() {
                     <TableCell>
                       <span
                         className={cn('inline-block size-2.5 rounded-full', DOT[row.state])}
-                        title={row.live?.error || row.state}
+                        title={row.live?.error || (row.live?.reconnecting ? `Reconnecting: ${row.live.lastError ?? 'connection lost'}` : row.state)}
                         aria-label={row.state}
                       />
                     </TableCell>

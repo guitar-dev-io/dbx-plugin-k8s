@@ -22,6 +22,10 @@ export type LiveForward = {
   ready?: boolean
   closed?: boolean
   error?: string
+  /** Tunnel dropped; the backend is re-establishing it on the same local port. */
+  reconnecting?: boolean
+  reconnects?: number
+  lastError?: string
   ports?: Array<{ Local: number; Remote: number }>
   resource?: string
   namespace?: string

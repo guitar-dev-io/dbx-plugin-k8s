@@ -57,6 +57,9 @@ type session struct {
 	outputTruncated      bool
 	download             *downloadStream
 	target               *ForwardTarget
+	reconnecting         bool
+	reconnects           int
+	lastError            string
 }
 
 // ForwardTarget records what a port-forward session points at so the UI can
@@ -76,6 +79,11 @@ type ForwardInfo struct {
 	Closed    bool                        `json:"closed"`
 	Error     string                      `json:"error,omitempty"`
 	Ports     []portforward.ForwardedPort `json:"ports,omitempty"`
+	// Reconnecting is true while the tunnel is down and being re-established;
+	// LastError is why it dropped and Reconnects counts successful recoveries.
+	Reconnecting bool   `json:"reconnecting,omitempty"`
+	Reconnects   int    `json:"reconnects,omitempty"`
+	LastError    string `json:"lastError,omitempty"`
 	ForwardTarget
 }
 
@@ -113,6 +121,31 @@ func (s *session) finish(err error) {
 		input.Close()
 	}
 	s.runCleanup()
+}
+
+// setReady records a live tunnel; if it follows a drop, that counts as a recovery.
+func (s *session) setReady(bound []portforward.ForwardedPort) {
+	s.mu.Lock()
+	if s.reconnecting {
+		s.reconnects++
+	}
+	s.ready = true
+	s.reconnecting = false
+	s.ports = bound
+	s.mu.Unlock()
+}
+
+// setReconnecting marks the tunnel as down but the session alive.
+func (s *session) setReconnecting(cause error) {
+	s.mu.Lock()
+	s.ready = false
+	s.reconnecting = true
+	if cause != nil {
+		s.lastError = cause.Error()
+	} else {
+		s.lastError = "connection to the Pod was lost"
+	}
+	s.mu.Unlock()
 }
 
 func (s *session) runCleanup() {
@@ -399,7 +432,7 @@ func (m *Manager) Handle(ctx context.Context, c *kube.Client, connection, method
 		for _, s := range m.all {
 			if s.connection == connection && s.kind == "port-forward" {
 				s.mu.Lock()
-				info := ForwardInfo{SessionID: s.id, Closed: s.closed, Error: s.err, Ready: s.ready, Ports: s.ports}
+				info := ForwardInfo{SessionID: s.id, Closed: s.closed, Error: s.err, Ready: s.ready, Ports: s.ports, Reconnecting: s.reconnecting, Reconnects: s.reconnects, LastError: s.lastError}
 				if s.target != nil {
 					info.ForwardTarget = *s.target
 				}
