@@ -7,14 +7,18 @@ import {
 } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 
-import { HoverActionDropdownMenu } from './hover-action-dropdown-menu'
 import {
   RowContextMenuContentRenderer,
   RowContextMenuItem,
 } from './row-context-menu'
 import { Button } from './ui/button'
 import { ContextMenu, ContextMenuTrigger } from './ui/context-menu'
-import { DropdownMenuContent, DropdownMenuItem } from './ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu'
 import {
   Table,
   TableBody,
@@ -50,29 +54,27 @@ export function ActionTable<T>({
         header: t('common.actions'),
         cell: ({ row }) => (
           <div className="text-right">
-            <HoverActionDropdownMenu
-              trigger={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm">
                   •••
                 </Button>
-              }
-              content={
-                <DropdownMenuContent align="end">
-                  {actions.map((action, index) => (
-                    <DropdownMenuItem
-                      key={index}
-                      disabled={action.shouldDisable?.(row.original)}
-                      onClick={() => action.onClick(row.original)}
-                      className="gap-2"
-                    >
-                      {action.dynamicLabel
-                        ? action.dynamicLabel(row.original)
-                        : action.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              }
-            />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {actions.map((action, index) => (
+                  <DropdownMenuItem
+                    key={index}
+                    disabled={action.shouldDisable?.(row.original)}
+                    onClick={() => action.onClick(row.original)}
+                    className="gap-2"
+                  >
+                    {action.dynamicLabel
+                      ? action.dynamicLabel(row.original)
+                      : action.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         ),
       }

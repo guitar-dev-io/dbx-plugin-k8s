@@ -128,6 +128,11 @@ function renderTable(
   return render(strict ? <StrictMode>{table}</StrictMode> : table)
 }
 
+// Radix opens a dropdown on a primary-button pointerdown, which a bare click event does not send.
+function openActionsMenu(trigger: HTMLElement) {
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+}
+
 describe('ResourceTable batch delete confirmation', () => {
   beforeEach(() => {
     ;(
@@ -343,9 +348,7 @@ describe('ResourceTable batch delete confirmation', () => {
       />
     )
 
-    fireEvent.pointerEnter(
-      screen.getAllByRole('button', { name: /Actions|操作/i })[0]
-    )
+    openActionsMenu(screen.getAllByRole('button', { name: /Actions|操作/i })[0])
 
     const menuItem = await screen.findByText('Inspect resource')
     fireEvent.click(menuItem)
@@ -383,9 +386,7 @@ describe('ResourceTable batch delete confirmation', () => {
       />
     )
 
-    fireEvent.pointerEnter(
-      screen.getAllByRole('button', { name: /Actions|操作/i })[0]
-    )
+    openActionsMenu(screen.getAllByRole('button', { name: /Actions|操作/i })[0])
 
     const favoriteItem = await screen.findByRole('menuitem', {
       name: 'Add to favorites',
@@ -430,9 +431,7 @@ describe('ResourceTable batch delete confirmation', () => {
       />
     )
 
-    fireEvent.pointerEnter(
-      screen.getAllByRole('button', { name: /Actions|操作/i })[0]
-    )
+    openActionsMenu(screen.getAllByRole('button', { name: /Actions|操作/i })[0])
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Add to favorites' })
     )
@@ -448,7 +447,7 @@ describe('ResourceTable batch delete confirmation', () => {
     )
   })
 
-  it('opens the actions menu on hover and closes after leaving trigger and menu', async () => {
+  it('opens the actions menu on click, not on hover, and closes on Escape', async () => {
     const columnHelper = createColumnHelper<Deployment>()
 
     render(
@@ -474,12 +473,13 @@ describe('ResourceTable batch delete confirmation', () => {
 
     const trigger = screen.getAllByRole('button', { name: /Actions|操作/i })[0]
     fireEvent.pointerEnter(trigger)
+    expect(screen.queryByText('Inspect resource')).not.toBeInTheDocument()
 
+    openActionsMenu(trigger)
     const menuItem = await screen.findByText('Inspect resource')
     expect(menuItem).toBeInTheDocument()
 
-    fireEvent.pointerLeave(trigger)
-    fireEvent.pointerLeave(menuItem)
+    fireEvent.keyDown(menuItem, { key: 'Escape' })
 
     await waitFor(() => {
       expect(screen.queryByText('Inspect resource')).not.toBeInTheDocument()

@@ -81,7 +81,6 @@ import { Toggle } from '@/components/ui/toggle'
 
 import { ErrorMessage } from './error-message'
 import { RefreshButton } from './refresh-button'
-import { HoverActionDropdownMenu } from './hover-action-dropdown-menu'
 import { ResourceTableView } from './resource-table-view'
 import {
   RowContextMenuItem,
@@ -605,8 +604,8 @@ export function ResourceTable<T>({
 
               return (
                 <div className="flex justify-end">
-                  <HoverActionDropdownMenu
-                    trigger={
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -614,14 +613,12 @@ export function ResourceTable<T>({
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
-                    }
-                    content={
-                      <RowDropdownMenuContentRenderer
-                        item={row.original}
-                        items={menuItems}
-                      />
-                    }
-                  />
+                    </DropdownMenuTrigger>
+                    <RowDropdownMenuContentRenderer
+                      item={row.original}
+                      items={menuItems}
+                    />
+                  </DropdownMenu>
                 </div>
               )
             },
