@@ -514,7 +514,7 @@ export function LicenseManagement() {
             <div className="mt-1 text-muted-foreground">
               {t(
                 'licenseManagement.checkout.startedDescription',
-                'After Dodo sends your license key, Kite Desktop will try to claim and activate it automatically. You can also claim it here or paste the key above manually.'
+                'After Dodo sends your license key, K8s Manager will try to claim and activate it automatically. You can also claim it here or paste the key above manually.'
               )}
             </div>
             {checkoutId ? (

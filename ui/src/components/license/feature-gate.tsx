@@ -31,7 +31,7 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
       <AlertDescription>
         {t(
           'licenseManagement.features.proFeatureDescription',
-          'This capability is reserved for Kite Desktop Pro.'
+          'This capability is reserved for K8s Manager Pro.'
         )}
       </AlertDescription>
     </Alert>

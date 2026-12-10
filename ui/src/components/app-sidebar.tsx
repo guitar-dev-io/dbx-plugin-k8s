@@ -1,9 +1,10 @@
 import * as React from 'react'
 import { useMemo } from 'react'
 import Icon from '@/assets/icon.png'
+import { BRAND_NAME } from '@/lib/brand'
 import { useSidebarConfig } from '@/contexts/sidebar-config-context'
 import { CollapsibleContent } from '@radix-ui/react-collapsible'
-import { IconLayoutDashboard } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconPlugConnected } from '@tabler/icons-react'
 import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
@@ -80,9 +81,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           onClick={handleMenuItemClick}
           className="flex shrink-0 items-center gap-2"
         >
-          <img src={Icon} alt="Kite Logo" className="h-8 w-8 shrink-0" />
+          <img src={Icon} alt={`${BRAND_NAME} logo`} className="h-8 w-8 shrink-0" />
           <span className="shrink-0 bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-base font-semibold text-transparent group-data-[collapsible=icon]:hidden">
-            Kite
+            {BRAND_NAME}
           </span>
         </Link>
         <div className="shrink-0 group-data-[collapsible=icon]:hidden">
@@ -147,6 +148,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <Link to="/" onClick={handleMenuItemClick}>
                   <IconLayoutDashboard className="text-sidebar-primary" />
                   <span className="font-medium">{t('nav.overview')}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Port Forwards"
+                asChild
+                isActive={isActive('/port-forwards')}
+                className="transition-all duration-200 hover:bg-accent/60 active:scale-95 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-sm"
+              >
+                <Link to="/port-forwards" onClick={handleMenuItemClick}>
+                  <IconPlugConnected className="text-sidebar-primary" />
+                  <span className="font-medium">Port Forwards</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

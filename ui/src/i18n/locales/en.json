@@ -533,7 +533,7 @@
     "tryAgainHint": "You can try logging in with a different account that has the required permissions.",
     "noLoginMethods": "No login methods configured",
     "configureAuth": "Please configure authentication providers in your environment",
-    "footer": "© {{year}} Kite. All rights reserved.",
+    "footer": "© {{year}} K8s Manager. All rights reserved.",
     "documentation": "Documentation",
     "errors": {
       "accessDenied": "Access Denied",
@@ -569,7 +569,7 @@
     "error": "Error loading clusters: {{error}}",
     "error403": "You do not have permission to access this cluster. Please contact your administrator for more information.",
     "emptyTitle": "No cluster configured",
-    "noCluster": "Please configure a cluster to start using Kite.",
+    "noCluster": "Please configure a cluster to start using K8s Manager.",
     "goToSettings": "Go to cluster settings"
   },
   "clusterSelector": {
@@ -712,9 +712,9 @@
       "pro": "Pro Feature Matrix",
       "enabled": "Enabled",
       "proOnly": "Pro",
-      "requiresPro": "Requires Kite Desktop Pro",
+      "requiresPro": "Requires K8s Manager Pro",
       "proFeature": "Pro feature",
-      "proFeatureDescription": "This capability is reserved for Kite Desktop Pro."
+      "proFeatureDescription": "This capability is reserved for K8s Manager Pro."
     },
     "input": {
       "placeholder": "Paste your license key",
@@ -729,7 +729,7 @@
     },
     "checkout": {
       "startedTitle": "Checkout started",
-      "startedDescription": "After Dodo delivers the license, Kite Desktop will try to claim it automatically. You can also click Claim License after payment.",
+      "startedDescription": "After Dodo delivers the license, K8s Manager will try to claim it automatically. You can also click Claim License after payment.",
       "unavailableTitle": "Pro checkout is not configured",
       "unavailableDescription": "Configure the private license service or a Dodo checkout URL before selling Pro licenses."
     },
@@ -747,7 +747,7 @@
   },
   "aboutManagement": {
     "title": "About",
-    "productName": "Kite",
+    "productName": "K8s Manager",
     "description": "View build info and update status.",
     "subtitle": "A Wails v3-based desktop tool for multi-cluster K8S management.",
     "versionLabel": "Version",
@@ -885,7 +885,7 @@
   },
   "settingsHint": {
     "title": "Complete Your Setup",
-    "description": "Configure essential settings to get the most out of Kite",
+    "description": "Configure essential settings to get the most out of K8s Manager",
     "p8s": {
       "description": "Configure Prometheus"
     },
@@ -986,7 +986,7 @@
       },
       "prometheusURL": {
         "label": "Prometheus URL",
-        "help": "Optional. Used to enable Prometheus-based monitoring features such as overview history charts and Pod metrics. If left empty, Kite will try to discover a Prometheus service in the cluster automatically."
+        "help": "Optional. Used to enable Prometheus-based monitoring features such as overview history charts and Pod metrics. If left empty, K8s Manager will try to discover a Prometheus service in the cluster automatically."
       },
       "enabled": {
         "label": "Enable Cluster"
@@ -1068,7 +1068,7 @@
   },
   "initialization": {
     "title": "Initial Setup",
-    "welcome": "Welcome! Let's set up your Kite dashboard",
+    "welcome": "Welcome! Let's set up your K8s Manager dashboard",
     "subtitle": "Complete the following steps to get started",
     "description": "Configure your admin user and connect cluster",
     "step1": {
@@ -1621,7 +1621,7 @@
     "history": "Chat history",
     "openInNewTab": "Open in new tab",
     "close": "Close",
-    "windowTitle": "Kite AI Chat",
+    "windowTitle": "K8s Manager AI Chat",
     "composer": {
       "placeholder": "Ask about your cluster..."
     },
@@ -2210,7 +2210,7 @@
     "selectPod": "Select pod",
     "selectContainer": "Select container",
     "open": "Open terminal",
-    "proRequired": "Requires Kite Desktop Pro",
+    "proRequired": "Requires K8s Manager Pro",
     "noAvailablePod": "No available pod found for {{source}}.",
     "openFailed": "Failed to open terminal for {{source}}."
   },
@@ -2379,7 +2379,7 @@
     "jumpToBottom": "Jump to bottom"
   },
   "app": {
-    "name": "Kite"
+    "name": "K8s Manager"
   },
   "serviceList": {
     "viewSelector": "View selector",

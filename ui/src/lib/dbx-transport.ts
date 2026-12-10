@@ -144,7 +144,7 @@ export class DBXTransport {
     }
     if (parts[0] === 'resources' && parts[1] === 'apply') {
       const object = load(String(data.yaml)) as ObjectData
-      if (!object?.kind || !object?.apiVersion) throw new Error('YAML 必须包含 apiVersion 和 kind')
+      if (!object?.kind || !object?.apiVersion) throw new Error('YAML must include apiVersion and kind')
       const resource = await resolveDBXResource(this.connectionId, object.kind, this.invoke)
       const result = await this.rpc<ObjectData>('resource/apply', {...resource, name: object.metadata?.name, namespace: object.metadata?.namespace, object})
       return {message: 'Applied', kind: result.kind, name: result.metadata?.name, namespace: result.metadata?.namespace}
@@ -158,7 +158,7 @@ export class DBXTransport {
       if (parts[1] === 'resource-usage-history') return this.rpc('prometheus/resource-usage-history', {duration: query.duration || '30m', instance: query.instance})
       if (parts[1] === 'pods' && parts[2] && parts[3] && parts[4] === 'metrics') return this.rpc('prometheus/pods-metrics', {namespace: parts[2], name: parts[3], duration: query.duration || '1h', container: query.container, podNames: query.pods ? query.pods.split(',').filter(Boolean) : undefined, labelSelector: query.labelSelector})
     }
-    if (['settings', 'version', 'admin', 'templates', 'auth', 'license', 'image'].includes(parts[0])) throw new Error(`DBX 尚未提供此能力：${url.pathname}`)
+    if (['settings', 'version', 'admin', 'templates', 'auth', 'license', 'image'].includes(parts[0])) throw new Error(`DBX does not provide this capability yet: ${url.pathname}`)
     const resource = await resolveDBXResource(this.connectionId, parts[0], this.invoke, parts[0] === 'crds' ? undefined : {
       group: query.group,
       version: query.version,
@@ -187,7 +187,7 @@ export class DBXTransport {
         if (action === 'taint') taints.push(data)
         return this.rpc('resource/patch', {...params, patch: {metadata: {resourceVersion: object.metadata?.resourceVersion}, spec: {taints}}})
       }
-      throw new Error(`DBX 尚未适配操作：${url.pathname}`)
+      throw new Error(`DBX does not support this operation yet: ${url.pathname}`)
     }
     if (method === 'GET') return this.rpc(name ? 'resource/get' : 'resource/list', params)
     if (method === 'DELETE') {

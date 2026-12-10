@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -55,6 +56,27 @@ type session struct {
 	warning              string
 	outputTruncated      bool
 	download             *downloadStream
+	target               *ForwardTarget
+}
+
+// ForwardTarget records what a port-forward session points at so the UI can
+// show an overview of active forwards.
+type ForwardTarget struct {
+	Resource  string    `json:"resource"`
+	Namespace string    `json:"namespace"`
+	Name      string    `json:"name"`
+	Pod       string    `json:"pod"`
+	StartedAt time.Time `json:"startedAt"`
+}
+
+// ForwardInfo is one row returned by port-forward/list.
+type ForwardInfo struct {
+	SessionID string                      `json:"sessionId"`
+	Ready     bool                        `json:"ready"`
+	Closed    bool                        `json:"closed"`
+	Error     string                      `json:"error,omitempty"`
+	Ports     []portforward.ForwardedPort `json:"ports,omitempty"`
+	ForwardTarget
 }
 
 func (s *session) Write(p []byte) (int, error) {
@@ -193,6 +215,11 @@ func New() *Manager {
 						idleLimit = closedSessionGrace
 					}
 					idle := time.Since(s.lastRead) > idleLimit
+					// Running port forwards live until the user stops them from the
+					// Port Forwards page, even when nothing is polling them.
+					if s.kind == "port-forward" && !s.closed {
+						idle = false
+					}
 					s.mu.Unlock()
 					if idle {
 						expired = append(expired, s)
@@ -368,14 +395,20 @@ func (m *Manager) Handle(ctx context.Context, c *kube.Client, connection, method
 	case "port-forward/list":
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		out := []Result{}
+		out := []ForwardInfo{}
 		for _, s := range m.all {
 			if s.connection == connection && s.kind == "port-forward" {
 				s.mu.Lock()
-				out = append(out, Result{SessionID: s.id, Closed: s.closed, Error: s.err, Ready: s.ready, Ports: s.ports})
+				info := ForwardInfo{SessionID: s.id, Closed: s.closed, Error: s.err, Ready: s.ready, Ports: s.ports}
+				if s.target != nil {
+					info.ForwardTarget = *s.target
+				}
+				s.lastRead = time.Now()
 				s.mu.Unlock()
+				out = append(out, info)
 			}
 		}
+		sort.Slice(out, func(i, j int) bool { return out[i].StartedAt.Before(out[j].StartedAt) })
 		return out, nil
 	}
 	var p struct {

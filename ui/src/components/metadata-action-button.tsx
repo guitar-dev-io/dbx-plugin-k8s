@@ -96,9 +96,9 @@ export function renderMetadataTooltipContent(
         <thead>
           <tr className="border-b border-white/30">
             <th className="border-r border-white/25 px-3 py-1.5 font-semibold">
-              键
+              Key
             </th>
-            <th className="px-3 py-1.5 font-semibold">值</th>
+            <th className="px-3 py-1.5 font-semibold">Value</th>
           </tr>
         </thead>
         <tbody>

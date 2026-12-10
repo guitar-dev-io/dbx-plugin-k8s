@@ -40,7 +40,7 @@ function trimTrailingZeros(value: number, fractionDigits: number) {
   return value.toFixed(fractionDigits).replace(/\.?0+$/, '')
 }
 
-function formatCpuAsCores(value?: string, coreUnitLabel = '核') {
+function formatCpuAsCores(value?: string, coreUnitLabel = 'cores') {
   if (!value) {
     return undefined
   }
@@ -94,7 +94,7 @@ export function ResourceLimitsSummary(props: { containers?: Container[] }) {
   const limits = aggregateContainerResources(containers).limits
   const formattedCpu = formatCpuAsCores(
     limits.cpu,
-    t('namespaceEditDialog.unitCpuCore', '核')
+    t('namespaceEditDialog.unitCpuCore', 'cores')
   )
   const formattedMemory = formatMemoryAsGi(limits.memory)
 

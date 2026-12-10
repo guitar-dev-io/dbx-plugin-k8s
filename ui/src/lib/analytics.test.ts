@@ -36,7 +36,7 @@ describe('analytics', () => {
     }) => { url?: string; title?: string }
     expect(transformer({ url: '/pods/default/nginx' })).toEqual({
       url: '/pods/detail',
-      title: 'Kite Desktop - pods/detail',
+      title: 'K8s Manager - pods/detail',
     })
   })
 

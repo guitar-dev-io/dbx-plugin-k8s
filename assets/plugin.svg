@@ -1,10 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DBX Plugin K8s">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6d5dfc"/>
-      <stop offset="1" stop-color="#2cc9a7"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#155e75"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <path fill="#fff" d="M20 18h18a10 10 0 0 1 0 20H28v8h-8V18Zm8 8v4h10a2 2 0 1 0 0-4H28Z"/>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
+  <polygon points="512,214 770,363 770,661 512,810 254,661 254,363" fill="none" stroke="#ecfeff" stroke-width="44" stroke-linejoin="round"/>
+  <circle cx="512" cy="512" r="70" fill="#ecfeff"/>
+  <g stroke="#ecfeff" stroke-width="36" stroke-linecap="round">
+    <line x1="512" y1="442" x2="512" y2="300"/>
+    <line x1="573" y1="547" x2="696" y2="618"/>
+    <line x1="451" y1="547" x2="328" y2="618"/>
+  </g>
+  <g fill="#5eead4">
+    <circle cx="512" cy="300" r="44"/>
+    <circle cx="696" cy="618" r="44"/>
+    <circle cx="328" cy="618" r="44"/>
+  </g>
 </svg>

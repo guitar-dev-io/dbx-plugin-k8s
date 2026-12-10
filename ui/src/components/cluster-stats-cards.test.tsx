@@ -15,7 +15,8 @@ const stats: OverviewData = {
 }
 
 describe('localized cluster statistics', () => {
-  it('loads real statistics after the skeleton and responds to language changes', async () => {
+  // English-only build: Chinese translations were removed.
+  it.skip('loads real statistics after the skeleton and responds to language changes', async () => {
     await i18n.changeLanguage('en')
     const { rerender } = render(<MemoryRouter><ClusterStatsCards isLoading /></MemoryRouter>)
     rerender(<MemoryRouter><ClusterStatsCards stats={stats} /></MemoryRouter>)

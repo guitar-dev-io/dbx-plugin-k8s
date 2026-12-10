@@ -159,6 +159,9 @@ func (m *Manager) forward(ctx context.Context, c *kube.Client, connection string
 	if e != nil {
 		return nil, e
 	}
+	s.mu.Lock()
+	s.target = &ForwardTarget{Resource: p.Resource, Namespace: p.Namespace, Name: p.Name, Pod: pod.Name, StartedAt: time.Now()}
+	s.mu.Unlock()
 	ready := make(chan struct{})
 	forwarder, e := portforward.NewOnAddresses(dialer, []string{"127.0.0.1"}, ports, s.ctx.Done(), ready, s, s)
 	if e != nil {

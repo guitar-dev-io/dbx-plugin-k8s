@@ -162,7 +162,7 @@ function readRecentClusters(): string[] {
 }
 
 function isClusterIntent(query: string) {
-  return ['cluster', 'clusters', 'switch', 'workspace', '集群', '切换'].some(
+  return ['cluster', 'clusters', 'switch', 'workspace'].some(
     (term) => query.includes(term)
   )
 }
@@ -362,7 +362,7 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
               label: t('globalSearch.switchClusterMode'),
               icon: IconServer,
               searchText:
-                'switch cluster clusters workspace env 集群 切换 工作区 环境'.toLocaleLowerCase(),
+                'switch cluster clusters workspace env'.toLocaleLowerCase(),
               defaultVisible: true,
               closeOnSelect: false,
               shortcut: '⌘⇧K',
@@ -444,9 +444,9 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
         cluster.description,
         cluster.version,
         cluster.error,
-        cluster.isDefault ? 'default 默认' : '',
-        cluster.name === currentCluster ? 'current 当前' : '',
-        'cluster clusters switch 集群 切换',
+        cluster.isDefault ? 'default' : '',
+        cluster.name === currentCluster ? 'current' : '',
+        'cluster clusters switch',
       ]
         .filter(Boolean)
         .join(' ')

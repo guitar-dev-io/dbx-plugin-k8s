@@ -323,7 +323,7 @@ export function AboutManagement() {
 
   const updateErrorMessage = updateError ? translateError(updateError, t) : ''
 
-  const appName = desktopInfo?.name || t('aboutManagement.productName', 'Kite')
+  const appName = desktopInfo?.name || t('aboutManagement.productName', 'K8s Manager')
   const currentVersion = normalizeVersion(
     desktopInfo?.version || versionInfo?.version
   )
@@ -398,7 +398,7 @@ export function AboutManagement() {
                   <p className="text-base font-medium text-foreground/80 drop-shadow-[0_2px_10px_rgba(255,255,255,0.5)] sm:text-lg">
                     {t(
                       'aboutManagement.subtitle',
-                      '一个基于 Wails v3 打造、面向桌面端的 K8S 多集群管理工具'
+                      'A desktop Kubernetes multi-cluster manager built on Wails v3'
                     )}
                   </p>
                   <div className="inline-flex items-center rounded-full border border-white/80 bg-background/88 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
@@ -420,7 +420,7 @@ export function AboutManagement() {
                   ? undefined
                   : t(
                       'licenseManagement.features.requiresPro',
-                      'Requires Kite Desktop Pro'
+                      'Requires K8s Manager Pro'
                     )
               }
             >
@@ -559,7 +559,7 @@ export function AboutManagement() {
               ? updateErrorMessage
               : t(
                   'licenseManagement.features.requiresPro',
-                  'Requires Kite Desktop Pro'
+                  'Requires K8s Manager Pro'
                 )
           }
           isPending={

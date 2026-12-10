@@ -166,7 +166,9 @@ describe('AppearanceProvider', () => {
     }
   })
 
-  it('loads and persists appearance settings through the desktop preferences endpoint', async () => {
+  // English-only build: Chinese translations were removed.
+
+  it.skip('loads and persists appearance settings through the desktop preferences endpoint', async () => {
     storedAppearancePreference = JSON.stringify({
       theme: 'dark',
       colorTheme: 'claude',

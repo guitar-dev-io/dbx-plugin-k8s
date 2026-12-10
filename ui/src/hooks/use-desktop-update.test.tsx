@@ -196,7 +196,7 @@ describe('useDesktopUpdate', () => {
 
     await act(async () => {
       await expect(result.current.checkAsync(true)).rejects.toThrow(
-        'Official updates require Kite Desktop Pro'
+        'Official updates require K8s Manager Pro'
       )
     })
 

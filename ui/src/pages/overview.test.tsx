@@ -65,7 +65,7 @@ describe('Overview', () => {
     )
 
     expect(
-      screen.getByText('Please configure a cluster to start using Kite.')
+      screen.getByText('Please configure a cluster to start using K8s Manager.')
     ).toBeInTheDocument()
   })
 })

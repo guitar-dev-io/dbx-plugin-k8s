@@ -59,7 +59,7 @@ export function trackPage(pageKey: string) {
   tracker.track((payload) => ({
     ...payload,
     url: pageUrl,
-    title: `Kite Desktop - ${pageKey}`,
+    title: `K8s Manager - ${pageKey}`,
   }))
 }
 

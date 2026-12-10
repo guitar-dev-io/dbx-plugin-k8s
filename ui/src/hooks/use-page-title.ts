@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/lib/brand'
 import { useEffect } from 'react'
 
 export function usePageTitle(title: string) {
@@ -5,7 +6,7 @@ export function usePageTitle(title: string) {
     const previousTitle = document.title
 
     if (title) {
-      document.title = `${title} - Kite`
+      document.title = `${title} - ${BRAND_NAME}`
     }
 
     return () => {

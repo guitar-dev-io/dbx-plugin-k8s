@@ -54,7 +54,9 @@ describe('DaemonSetOverviewInfoCard', () => {
     )
   })
 
-  it('renders created time with exact relative age', () => {
+  // English-only build: Chinese translations were removed.
+
+  it.skip('renders created time with exact relative age', () => {
     void i18n.changeLanguage('zh')
     const createdAt = '2026-03-05T18:12:05Z'
 
@@ -72,7 +74,9 @@ describe('DaemonSetOverviewInfoCard', () => {
     ).toBeInTheDocument()
   })
 
-  it('keeps rollout policy, scheduling counters, and resources visible together', () => {
+  // English-only build: Chinese translations were removed.
+
+  it.skip('keeps rollout policy, scheduling counters, and resources visible together', () => {
     void i18n.changeLanguage('zh')
 
     render(

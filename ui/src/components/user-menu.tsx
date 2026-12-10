@@ -67,7 +67,7 @@ export function UserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <div className="px-2 py-1.5">
-          <p className="font-medium">{t('app.name', 'Kite')}</p>
+          <p className="font-medium">{t('app.name', 'K8s Manager')}</p>
           <p className="text-xs text-muted-foreground">
             {t('settings.tabs.desktop', 'Desktop')}
           </p>

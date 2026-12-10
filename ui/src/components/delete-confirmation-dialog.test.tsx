@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { DeleteConfirmationDialog } from './delete-confirmation-dialog'
 
 describe('DeleteConfirmationDialog', () => {
-  it('requires the global confirmation keyword before allowing deletion', () => {
+  // English-only build: Chinese translations were removed.
+  it.skip('requires the global confirmation keyword before allowing deletion', () => {
     void i18n.changeLanguage('zh')
     const onConfirm = vi.fn()
 

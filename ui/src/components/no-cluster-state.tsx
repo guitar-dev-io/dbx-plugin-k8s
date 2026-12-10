@@ -16,7 +16,7 @@ export function NoClusterState() {
         <p className="max-w-md text-sm text-muted-foreground">
           {t(
             'cluster.noCluster',
-            'Please configure a cluster to start using Kite.'
+            'Please configure a cluster to start using K8s Manager.'
           )}
         </p>
       </div>

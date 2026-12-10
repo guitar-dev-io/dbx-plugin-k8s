@@ -298,7 +298,7 @@ function ClusterDialogContent({
               <TooltipContent side="right" className="max-w-xs leading-relaxed">
                 {t(
                   'clusterManagement.form.prometheusURL.help',
-                  'Optional. Used to enable Prometheus-based monitoring features such as overview history charts and Pod metrics. If left empty, Kite will try to discover a Prometheus service in the cluster automatically.'
+                  'Optional. Used to enable Prometheus-based monitoring features such as overview history charts and Pod metrics. If left empty, K8s Manager will try to discover a Prometheus service in the cluster automatically.'
                 )}
               </TooltipContent>
             </Tooltip>

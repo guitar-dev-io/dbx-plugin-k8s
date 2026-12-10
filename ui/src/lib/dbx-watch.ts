@@ -18,12 +18,12 @@ export function startDBXWatch(connectionId: string, resource: string, namespace:
       while (!stopped) {
         const frame = await options.invoke('resource/watch-read', {connectionId, sessionId}) as Frame
         if (stopped) break
-        if (frame.droppedBytes) throw new Error('资源变更缓冲区已溢出，请刷新列表重新同步')
+        if (frame.droppedBytes) throw new Error('Resource change buffer overflowed. Refresh the list to resync.')
         buffer += frame.data || ''
         const lines = buffer.split('\n'); buffer = lines.pop() || ''
         for (const line of lines) if (line.trim()) onEvent(JSON.parse(line) as WatchEvent)
         if (frame.error) throw new Error(frame.error)
-        if (frame.closed) throw new Error('资源监听已断开，请重新连接')
+        if (frame.closed) throw new Error('Resource watch disconnected. Please reconnect.')
         await new Promise<void>(resolve => {wake = resolve; timer = setTimeout(resolve, 500)})
       }
     } catch (error) { if (!stopped) onError(error) }

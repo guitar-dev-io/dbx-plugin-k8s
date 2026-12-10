@@ -822,7 +822,7 @@ export const podDownloadFile = (
 ) => {
   const transport = getDBXTransport(options?.clusterName)
   if (transport) {
-    if (options?.isDirectory) return Promise.reject(new Error('目录下载尚不可用，请下载单个文件'))
+    if (options?.isDirectory) return Promise.reject(new Error('Directory download is not available yet. Download individual files instead.'))
     return downloadDBXFile({connectionId: transport.connectionId, namespace,name:podName,container,path}, options)
   }
   const params = new URLSearchParams({

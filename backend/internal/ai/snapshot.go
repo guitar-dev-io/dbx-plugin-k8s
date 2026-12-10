@@ -57,7 +57,7 @@ func Snapshot(ctx context.Context, client *kube.Client, raw json.RawMessage) (ma
 	}
 	result := map[string]any{
 		"schemaVersion": 1,
-		"source":        "io.dbx.k8s",
+		"source":        "io.local.k8s",
 		"capturedAt":    time.Now().UTC().Format(time.RFC3339),
 		"page":          page,
 		"cluster":       map[string]any{"connectionId": req.ConnectionID, "context": client.ContextName, "namespace": client.Namespace},

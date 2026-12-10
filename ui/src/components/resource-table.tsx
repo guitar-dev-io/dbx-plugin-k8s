@@ -1110,7 +1110,7 @@ export function ResourceTable<T>({
                       ? undefined
                       : t(
                           'licenseManagement.features.requiresPro',
-                          'Requires Kite Desktop Pro'
+                          'Requires K8s Manager Pro'
                         )
                   }
                   className="gap-2"
@@ -1122,7 +1122,7 @@ export function ResourceTable<T>({
                       })
                     : t(
                         'licenseManagement.features.requiresPro',
-                        'Requires Kite Desktop Pro'
+                        'Requires K8s Manager Pro'
                       )}
                 </Button>
               )}

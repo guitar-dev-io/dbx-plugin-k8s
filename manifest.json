@@ -1,10 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
   "manifest_version": 1,
-  "id": "io.dbx.k8s",
-  "name": "Kubernetes Manager",
-  "version": "0.1.36",
-  "publisher": "eryajf",
+  "id": "io.local.k8s",
+  "name": "K8s Manager",
+  "version": "0.1.36-custom.1",
+  "publisher": "local",
   "description": "Manage Kubernetes clusters, workloads and resources from DBX.",
   "icon": "assets/plugin.png",
   "engines": {
@@ -28,7 +28,7 @@
   "contributions": [
     {
       "type": "connection-provider",
-      "id": "io.dbx.k8s.connection",
+      "id": "io.local.k8s.connection",
       "label": "Kubernetes cluster",
       "icon": "assets/plugin.png",
       "database_type": "kubernetes",
@@ -318,7 +318,7 @@
           }
         }
       ],
-      "workbench": "io.dbx.k8s.workbench",
+      "workbench": "io.local.k8s.workbench",
       "capabilities": [
         "test",
         "connect",
@@ -328,13 +328,13 @@
     },
     {
       "type": "workbench",
-      "id": "io.dbx.k8s.workbench",
+      "id": "io.local.k8s.workbench",
       "label": "Kubernetes Workbench",
       "description": "Browse and operate Kubernetes resources."
     },
     {
       "type": "mcp",
-      "id": "io.dbx.k8s.mcp",
+      "id": "io.local.k8s.mcp",
       "description": "Kubernetes resource inspection and operations through DBX MCP.",
       "ai_tools": true,
       "external_tools": true,
@@ -413,97 +413,5 @@
         }
       }
     }
-  ],
-  "localizations": {
-    "zh-CN": {
-      "name": "Kubernetes 管理",
-      "description": "在 DBX 中管理 Kubernetes 集群、工作负载和资源。",
-      "contributions": {
-        "io.dbx.k8s.connection": {
-          "label": "Kubernetes 集群",
-          "fields": {
-            "display_name": {
-              "label": "连接名称"
-            },
-            "auth_mode": {
-              "label": "认证方式",
-              "description": "选择连接集群所使用的认证方式。",
-              "options": {
-                "kubeconfig": "Kubeconfig",
-                "token": "API Server + Token",
-                "client_cert": "API Server + 客户端证书"
-              }
-            },
-            "kubeconfig_path": {
-              "label": "配置文件",
-              "placeholder": "选择本地 Kubeconfig 文件",
-              "description": "点击选择本地 kubeconfig 文件：桌面端记录文件路径，网页端会自动把文件内容填入下方输入框。"
-            },
-            "kubeconfig": {
-              "label": "Kubeconfig",
-              "description": "文件或内容至少填写一项；Kubeconfig YAML 会存入 DBX 密钥库。"
-            },
-            "server": {
-              "label": "API Server",
-              "placeholder": "https://kubernetes.example.com:6443",
-              "description": "填写 Kubernetes API Server 地址。"
-            },
-            "token": {
-              "label": "Token",
-              "description": "填写用于访问集群的 Bearer Token。"
-            },
-            "ca_cert": {
-              "label": "CA 证书",
-              "description": "可选：用于 TLS 校验的集群 CA 证书。"
-            },
-            "client_cert": {
-              "label": "客户端证书",
-              "description": "填写 PEM 格式的客户端证书。"
-            },
-            "client_key": {
-              "label": "客户端私钥",
-              "description": "填写 PEM 格式的客户端私钥。"
-            },
-            "show_advanced": {
-              "label": "显示高级选项",
-              "description": "显示 Context、超时、命名空间和 TLS 等可选配置。"
-            },
-            "context": {
-              "label": "Context",
-              "description": "留空时使用 kubeconfig 当前 Context。"
-            },
-            "timeout_s": {
-              "label": "超时（秒）",
-              "description": "连接和请求的最长等待时间。"
-            },
-            "insecure_skip_tls_verify": {
-              "label": "跳过 TLS",
-              "description": "仅在使用自签名证书且确认风险时启用。"
-            },
-            "allow_exec": {
-              "label": "允许 exec",
-              "description": "仅对可信 kubeconfig 启用。"
-            },
-            "namespace": {
-              "label": "命名空间",
-              "description": "未填写时使用 default。"
-            },
-            "prometheus_url": {
-              "label": "Prometheus",
-              "placeholder": "http://prometheus.example.com:9090",
-              "description": "可选。配置后，概览和资源详情中的监控指标将从该 Prometheus 获取。"
-            },
-            "prometheus_headers": {
-              "label": "Prometheus 请求 Header",
-              "placeholder": "{\"Authorization\":\"Bearer ...\",\"instanceId\":\"tenant-123\"}",
-              "description": "可选。填写 JSON 对象，Header 会附加到 Prometheus 的健康检查和查询请求；敏感值请勿写入普通配置。"
-            }
-          }
-        },
-        "io.dbx.k8s.workbench": {
-          "label": "Kubernetes 工作台"
-        }
-      }
-    }
-  }
+  ]
 }

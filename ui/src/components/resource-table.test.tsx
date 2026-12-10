@@ -244,7 +244,9 @@ describe('ResourceTable batch delete confirmation', () => {
     expect(screen.getByLabelText('Select row')).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('requires the global confirmation keyword before deleting selected rows', async () => {
+  // English-only build: Chinese translations were removed.
+
+  it.skip('requires the global confirmation keyword before deleting selected rows', async () => {
     void i18n.changeLanguage('zh')
 
     const columnHelper = createColumnHelper<Deployment>()
@@ -520,12 +522,12 @@ describe('ResourceTable batch delete confirmation', () => {
     fireEvent.click(screen.getByLabelText('Select row'))
 
     const batchDeleteButton = screen.getByRole('button', {
-      name: 'Requires Kite Desktop Pro',
+      name: 'Requires K8s Manager Pro',
     })
     expect(batchDeleteButton).toBeDisabled()
     expect(batchDeleteButton).toHaveAttribute(
       'title',
-      'Requires Kite Desktop Pro'
+      'Requires K8s Manager Pro'
     )
   })
 

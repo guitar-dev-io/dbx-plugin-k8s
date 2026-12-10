@@ -308,7 +308,7 @@ export function NodeListPage() {
           <MetricCell
             metrics={row.original.metrics}
             type="cpu"
-            limitLabel={t('detail.fields.allocatable', '可分配')}
+            limitLabel={t('detail.fields.allocatable', 'Allocatable')}
             showPercentage={true}
             layout="stacked"
             cpuUnit="cores"
@@ -326,7 +326,7 @@ export function NodeListPage() {
           <MetricCell
             metrics={row.original.metrics}
             type="memory"
-            limitLabel={t('detail.fields.allocatable', '可分配')}
+            limitLabel={t('detail.fields.allocatable', 'Allocatable')}
             showPercentage={true}
             layout="stacked"
             compactValue={true}

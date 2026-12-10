@@ -41,7 +41,7 @@ func TestFitDropsLargeCollections(t *testing.T) {
 	large := strings.Repeat("x", maxSnapshotBytes)
 	value := map[string]any{
 		"schemaVersion": 1,
-		"source":        "io.dbx.k8s",
+		"source":        "io.local.k8s",
 		"capturedAt":    "now",
 		"page":          map[string]any{"route": "/pods"},
 		"cluster":       map[string]any{},
@@ -65,7 +65,7 @@ func TestSnapshotNormalizesTypedKubernetesResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result["source"] != "io.dbx.k8s" || result["truncated"] != false {
+	if result["source"] != "io.local.k8s" || result["truncated"] != false {
 		t.Fatalf("unexpected snapshot: %#v", result)
 	}
 }

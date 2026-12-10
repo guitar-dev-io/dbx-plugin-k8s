@@ -14,7 +14,7 @@ export function ProFeaturePanel({ feature }: ProFeaturePanelProps) {
       <div className="text-sm font-medium">
         {t(
           'licenseManagement.features.requiresPro',
-          'Requires Kite Desktop Pro'
+          'Requires K8s Manager Pro'
         )}
       </div>
       <div className="mt-2 max-w-md text-xs text-muted-foreground break-words">

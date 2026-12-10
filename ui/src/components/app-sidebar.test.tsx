@@ -147,7 +147,7 @@ describe('AppSidebar', () => {
     const { container } = renderCollapsedSidebar()
 
     expect(container.querySelector('[data-collapsible="icon"]')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /kite logo/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /k8s manager logo/i })).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'nav.favorites' })
     ).toBeInTheDocument()

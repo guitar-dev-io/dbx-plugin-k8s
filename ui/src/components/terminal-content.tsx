@@ -290,7 +290,7 @@ export function Terminal({
       selectedFontSizeRef.current = size
       setPreviewFontSize(null)
       setFontSize(size)
-      localStorage.setItem('log-viewer-font-size', size.toString()) // 与 log viewer 共用同一个 key
+      localStorage.setItem('log-viewer-font-size', size.toString()) // shares the same key as the log viewer
       applyFontSize(size)
     },
     [applyFontSize]

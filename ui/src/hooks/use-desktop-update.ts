@@ -95,7 +95,7 @@ export function useDesktopUpdate() {
   const checkMutation = useMutation({
     mutationFn: async (force: boolean = true) => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       if (isDesktop) {
         const result = await checkDesktopUpdate(force)
@@ -126,7 +126,7 @@ export function useDesktopUpdate() {
   const ignoreMutation = useMutation({
     mutationFn: async (version: string) => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       await ignoreDesktopUpdate(version)
       return version.replace(/^v/, '')
@@ -154,7 +154,7 @@ export function useDesktopUpdate() {
   const clearIgnoreMutation = useMutation({
     mutationFn: async () => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       return clearIgnoredDesktopUpdate()
     },
@@ -178,7 +178,7 @@ export function useDesktopUpdate() {
   const startDownloadMutation = useMutation({
     mutationFn: async (version: string) => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       return startDesktopUpdateDownload(version)
     },
@@ -189,7 +189,7 @@ export function useDesktopUpdate() {
   const retryDownloadMutation = useMutation({
     mutationFn: async () => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       return retryDesktopUpdateDownload()
     },
@@ -203,7 +203,7 @@ export function useDesktopUpdate() {
   const cancelDownloadMutation = useMutation({
     mutationFn: async () => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       return cancelDesktopUpdateDownload()
     },
@@ -217,7 +217,7 @@ export function useDesktopUpdate() {
   const applyUpdateMutation = useMutation({
     mutationFn: async () => {
       if (!canUseOfficialUpdates) {
-        throw new Error('Official updates require Kite Desktop Pro')
+        throw new Error('Official updates require K8s Manager Pro')
       }
       return applyDesktopUpdate()
     },

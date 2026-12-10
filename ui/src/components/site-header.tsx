@@ -18,7 +18,6 @@ import {
 } from "@/lib/dbx-ai";
 
 import { DynamicBreadcrumb } from "./dynamic-breadcrumb";
-import { LanguageToggle } from "./language-toggle";
 import { ModeToggle } from "./mode-toggle";
 import { Search } from "./search";
 
@@ -128,7 +127,6 @@ export function SiteHeader() {
                   <Settings className="h-5 w-5" />
                   <span className="sr-only">{t("siteHeader.settings")}</span>
                 </Button>
-                <LanguageToggle />
                 <ModeToggle />
               </>
             )}
