@@ -301,7 +301,8 @@ function main() {
     throw error
   }
 
-  const pattern = `io.dbx.k8s-${version}-`
+  const pluginId = JSON.parse(readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).id
+  const pattern = `${pluginId}-${version}-`
   const packageName = readdirSync(DIST).find(name => name.startsWith(pattern) && name.endsWith('.dbxp'))
   if (!packageName) throw new Error(`packaging reported success but no ${pattern}*.dbxp is in dist/`)
   const packagePath = path.join(DIST, packageName)
