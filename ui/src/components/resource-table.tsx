@@ -1,6 +1,7 @@
 import { matchesColumnFilter } from '@/lib/column-filter-match'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  CellContext,
   ColumnDef,
   ColumnFiltersState,
   FilterFn,
@@ -104,6 +105,40 @@ export interface ResourceTableProps<T> {
   getRowContextMenuItems?: (item: T) => RowContextMenuItem<T>[]
   enableFavorites?: boolean
   customResource?: boolean
+}
+
+type ResourceTableMeta<T> = {
+  getRowMenuItems: (item: T) => RowContextMenuItem<T>[]
+}
+
+/**
+ * Actions menu of one row. It is a module-level component so its identity never
+ * changes: a cell defined inside the columns memo would be remounted whenever
+ * the columns are rebuilt, which closes an open menu.
+ */
+function RowActionsCell<T>({ row, table }: CellContext<T, unknown>) {
+  const { t } = useTranslation()
+  const meta = table.options.meta as ResourceTableMeta<T> | undefined
+  const menuItems = meta?.getRowMenuItems(row.original) ?? []
+  if (menuItems.length === 0) {
+    return null
+  }
+  return (
+    <div className="flex justify-end">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('common.actions', 'Actions')}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <RowDropdownMenuContentRenderer item={row.original} items={menuItems} />
+      </DropdownMenu>
+    </div>
+  )
 }
 
 export function ResourceTable<T>({
@@ -499,6 +534,76 @@ export function ResourceTable<T>({
     setDeleteDialogOpen(open)
   }, [])
 
+  // Row menu entries are rebuilt on every render and read through the table meta.
+  // Keeping them out of the memoised columns lets the actions cell keep its identity,
+  // so an open menu survives re-renders (auto-refresh, favorites updates).
+  const favoriteResourceType = (
+    resourceType ?? resourceName
+  ).toLowerCase()
+  const getMenuItems = (item: T): RowContextMenuItem<T>[] => {
+    const customMenuItems = getRowContextMenuItems?.(item) ?? []
+    const metadata = (item as T & {
+      metadata?: { name?: string; namespace?: string }
+    }).metadata
+    const apiVersion = (item as T & { apiVersion?: unknown }).apiVersion
+    const name = metadata?.name
+    const [group, version] =
+      typeof apiVersion === 'string' && apiVersion.includes('/')
+        ? apiVersion.split('/', 2)
+        : ['', typeof apiVersion === 'string' ? apiVersion : '']
+    const identity =
+      version && group
+        ? getDBXResourceIdentity({
+            group,
+            version,
+            resource: favoriteResourceType.includes('.')
+              ? favoriteResourceType.slice(0, favoriteResourceType.indexOf('.'))
+              : favoriteResourceType,
+          })
+        : undefined
+    const favoriteResource: SearchResult | null = name
+      ? {
+          id: `${favoriteResourceType}:${metadata?.namespace || ''}:${name}`,
+          name,
+          namespace: metadata?.namespace,
+          resourceType: identity?.resourceType || favoriteResourceType,
+          customResource: identity?.customResource ?? customResource,
+          group: group || undefined,
+          version: version || undefined,
+          createdAt: '',
+        }
+      : null
+    const favoriteItem: RowContextMenuItem<T>[] =
+      enableFavorites && favoriteResource
+      ? [
+          {
+            key: 'toggle-favorite',
+            label: isFavorite(favoriteResource)
+              ? t('common.unfavorite', 'Remove from favorites')
+              : t('common.favorite', 'Add to favorites'),
+            icon: <Star className="h-4 w-4" />,
+            disabled:
+              isFavoritesLoading ||
+              isFavoritesError ||
+              isFavoritesMutating,
+            onSelect: async () => {
+              try {
+                await toggleFavorite(favoriteResource)
+              } catch (error) {
+                toast.error(translateError(error, t))
+              }
+            },
+          },
+          ...(customMenuItems.length
+            ? [{ type: 'separator' as const, key: 'favorite-separator' }]
+            : []),
+        ]
+      : []
+    return [...favoriteItem, ...customMenuItems]
+  }
+
+  const hasRowMenu = Boolean(getRowContextMenuItems) || Boolean(enableFavorites)
+
   // Add namespace column when showing all namespaces
   const enhancedColumns = useMemo(() => {
     const selectColumn: ColumnDef<T> = {
@@ -525,103 +630,13 @@ export function ResourceTable<T>({
     }
 
     const hasActionsColumn = columns.some((col) => col.id === 'actions')
-    const favoriteResourceType = (
-      resourceType ?? resourceName
-    ).toLowerCase()
-    const getMenuItems = (item: T): RowContextMenuItem<T>[] => {
-      const customMenuItems = getRowContextMenuItems?.(item) ?? []
-      const metadata = (item as T & {
-        metadata?: { name?: string; namespace?: string }
-      }).metadata
-      const apiVersion = (item as T & { apiVersion?: unknown }).apiVersion
-      const name = metadata?.name
-      const [group, version] =
-        typeof apiVersion === 'string' && apiVersion.includes('/')
-          ? apiVersion.split('/', 2)
-          : ['', typeof apiVersion === 'string' ? apiVersion : '']
-      const identity =
-        version && group
-          ? getDBXResourceIdentity({
-              group,
-              version,
-              resource: favoriteResourceType.includes('.')
-                ? favoriteResourceType.slice(0, favoriteResourceType.indexOf('.'))
-                : favoriteResourceType,
-            })
-          : undefined
-      const favoriteResource: SearchResult | null = name
-        ? {
-            id: `${favoriteResourceType}:${metadata?.namespace || ''}:${name}`,
-            name,
-            namespace: metadata?.namespace,
-            resourceType: identity?.resourceType || favoriteResourceType,
-            customResource: identity?.customResource ?? customResource,
-            group: group || undefined,
-            version: version || undefined,
-            createdAt: '',
-          }
-        : null
-      const favoriteItem: RowContextMenuItem<T>[] =
-        enableFavorites && favoriteResource
-        ? [
-            {
-              key: 'toggle-favorite',
-              label: isFavorite(favoriteResource)
-                ? t('common.unfavorite', 'Remove from favorites')
-                : t('common.favorite', 'Add to favorites'),
-              icon: <Star className="h-4 w-4" />,
-              disabled:
-                isFavoritesLoading ||
-                isFavoritesError ||
-                isFavoritesMutating,
-              onSelect: async () => {
-                try {
-                  await toggleFavorite(favoriteResource)
-                } catch (error) {
-                  toast.error(translateError(error, t))
-                }
-              },
-            },
-            ...(customMenuItems.length
-              ? [{ type: 'separator' as const, key: 'favorite-separator' }]
-              : []),
-          ]
-        : []
-      return [...favoriteItem, ...customMenuItems]
-    }
     const actionColumn: ColumnDef<T> | null =
-      (getRowContextMenuItems || enableFavorites) && !hasActionsColumn
+      hasRowMenu && !hasActionsColumn
         ? {
             id: 'actions',
             header: t('common.actions', 'Actions'),
             meta: { align: 'right' },
-            cell: ({ row }) => {
-              const menuItems = getMenuItems(row.original)
-
-              if (menuItems.length === 0) {
-                return null
-              }
-
-              return (
-                <div className="flex justify-end">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('common.actions', 'Actions')}
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <RowDropdownMenuContentRenderer
-                      item={row.original}
-                      items={menuItems}
-                    />
-                  </DropdownMenu>
-                </div>
-              )
-            },
+            cell: RowActionsCell,
             enableSorting: false,
             enableColumnFilter: false,
           }
@@ -675,16 +690,9 @@ export function ResourceTable<T>({
     columns,
     clusterScope,
     enableFavorites,
-    getRowContextMenuItems,
-    isFavorite,
-    isFavoritesError,
-    isFavoritesLoading,
-    isFavoritesMutating,
-    resourceName,
-    resourceType,
+    hasRowMenu,
     selectedNamespace,
     t,
-    toggleFavorite,
   ])
 
   const data = useMemo(() => {
@@ -727,6 +735,7 @@ export function ResourceTable<T>({
   const table = useReactTable<T>({
     data: memoizedData,
     columns: columnsWithFilterFn,
+    meta: { getRowMenuItems: getMenuItems } satisfies ResourceTableMeta<T>,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),

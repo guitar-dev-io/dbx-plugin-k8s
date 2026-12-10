@@ -486,6 +486,36 @@ describe('ResourceTable batch delete confirmation', () => {
     })
   })
 
+  it('keeps the actions menu open when the table re-renders with new props', async () => {
+    const columnHelper = createColumnHelper<Deployment>()
+    const tableFor = () => (
+      <ResourceTable
+        resourceName="Deployments"
+        resourceType="deployments"
+        clusterScope={true}
+        columns={[
+          columnHelper.accessor('metadata.name', {
+            header: 'Name',
+            cell: ({ row }) => row.original.metadata?.name,
+          }),
+        ]}
+        getRowContextMenuItems={() => [
+          { key: 'inspect', label: 'Inspect resource', onSelect: vi.fn() },
+        ]}
+      />
+    )
+    const { rerender } = render(tableFor())
+
+    openActionsMenu(screen.getAllByRole('button', { name: /Actions|操作/i })[0])
+    expect(await screen.findByText('Inspect resource')).toBeInTheDocument()
+
+    // Auto-refresh and favorites updates re-render the page with fresh closures.
+    rerender(tableFor())
+    rerender(tableFor())
+
+    expect(screen.getByText('Inspect resource')).toBeInTheDocument()
+  })
+
   it('enables batch delete for selected rows', () => {
     void i18n.changeLanguage('en')
 
