@@ -129,6 +129,7 @@ interface SidebarConfigProviderProps {
 const defaultMenus: DefaultMenus = {
   'sidebar.groups.cluster': [
     { titleKey: 'nav.overview', url: '/', icon: IconLayoutDashboard },
+    { titleKey: 'nav.clusters', url: '/clusters', icon: IconServer2 },
     { titleKey: 'nav.resourceDiagram', url: '/resource-diagram', icon: IconSitemap },
     { titleKey: 'nav.nodes', url: '/nodes', icon: IconServer2 },
     {

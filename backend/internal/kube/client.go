@@ -19,7 +19,21 @@ import (
 	"k8s.io/client-go/rest"
 )
 
+// ContextInfo describes one kubeconfig context for the context switcher.
+type ContextInfo struct {
+	Name      string `json:"name"`
+	Cluster   string `json:"cluster,omitempty"`
+	User      string `json:"user,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+	// Server is the API server URL; Exec is true when credentials come from an
+	// executable plugin (EKS, GKE, ...).
+	Server string `json:"server,omitempty"`
+	Exec   bool   `json:"exec,omitempty"`
+}
+
 type Client struct {
+	// Contexts lists every context of the kubeconfig this client came from.
+	Contexts            []ContextInfo
 	Core                kubernetes.Interface
 	Dynamic             dynamic.Interface
 	BackgroundDynamic   dynamic.Interface
@@ -53,7 +67,7 @@ type Client struct {
 func New(config *rest.Config, namespace, contextName string) (*Client, error) {
 	cfg := rest.CopyConfig(config)
 	cfg.Timeout = 0
-	cfg.UserAgent = "dbx-plugin-k8s/0.1.40"
+	cfg.UserAgent = "dbx-plugin-k8s/0.1.41"
 	transport, err := rest.HTTPClientFor(cfg)
 	if err != nil {
 		return nil, err

@@ -153,3 +153,34 @@ func TestResolvePrometheusHeadersRejectsCaseInsensitiveDuplicates(t *testing.T) 
 		}
 	}
 }
+
+const twoContextConfig = sampleConfig + `- name: staging-user
+  user:
+    token: staging-token
+`
+
+func TestResolveListsContextsAndHonoursOverride(t *testing.T) {
+	cfg := strings.Replace(twoContextConfig, "current-context: production", `- name: staging
+  context:
+    cluster: demo
+    user: staging-user
+current-context: production`, 1)
+	r, err := Resolve(map[string]any{"kubeconfig": cfg, "context": "production"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Contexts) != 2 || r.Contexts[0].Name != "production" || r.Contexts[1].Name != "staging" {
+		t.Fatalf("contexts = %+v", r.Contexts)
+	}
+	// The switcher's override beats the connection's configured context.
+	r, err = Resolve(map[string]any{"kubeconfig": cfg, "context": "production", "contextOverride": "staging"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.ContextName != "staging" || r.Config.BearerToken != "staging-token" {
+		t.Fatalf("override ignored: context=%s token=%s", r.ContextName, r.Config.BearerToken)
+	}
+	if _, err = Resolve(map[string]any{"kubeconfig": cfg, "contextOverride": "gone"}); err == nil {
+		t.Fatal("unknown override context should fail")
+	}
+}

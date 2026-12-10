@@ -11,6 +11,7 @@ import (
 
 	"github.com/eryajf/dbx-plugin-k8s/internal/ai"
 	"github.com/eryajf/dbx-plugin-k8s/internal/connection"
+	"github.com/eryajf/dbx-plugin-k8s/internal/kube"
 	"github.com/eryajf/dbx-plugin-k8s/internal/mcp"
 	"github.com/eryajf/dbx-plugin-k8s/internal/operations"
 	"github.com/eryajf/dbx-plugin-k8s/internal/resources"
@@ -63,12 +64,61 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 		if id == "" {
 			return nil, dbx.NewError(-32602, "missing connection id")
 		}
-		c, i, e := connection.Prepare(v)
+		// Re-apply the context picked in the switcher; if it no longer exists in
+		// the kubeconfig, fall back to the connection's own context.
+		connectValues := v
+		var c *kube.Client
+		var i *connection.Info
+		var e error
+		if saved := p.savedContext(id); saved != "" {
+			withSaved := copyValues(v)
+			withSaved["contextOverride"] = saved
+			if c, i, e = connection.Prepare(withSaved); e == nil {
+				connectValues = withSaved
+			}
+		}
+		if c == nil {
+			c, i, e = connection.Prepare(v)
+		}
 		if e != nil {
 			return nil, classify(e)
 		}
 		p.sessions.CloseConnection(id)
 		p.connections.Put(id, c)
+		p.connections.SetValues(id, connectValues)
+		i.ConnectionID = id
+		return i, nil
+	case "kube/contexts":
+		id := connection.ID(v)
+		c, err := p.connections.Get(id)
+		if err != nil {
+			return nil, classify(err)
+		}
+		contexts := c.Contexts
+		if contexts == nil {
+			contexts = []kube.ContextInfo{}
+		}
+		return map[string]any{"current": c.ContextName, "contexts": contexts}, nil
+	case "kube/switch-context":
+		id := connection.ID(v)
+		name, _ := v["context"].(string)
+		if name == "" {
+			return nil, dbx.NewError(-32602, "context is required")
+		}
+		base, ok := p.connections.Values(id)
+		if !ok {
+			return nil, classify(errors.New("connection is not connected"))
+		}
+		base["contextOverride"] = name
+		// Prepare first: a failing context leaves the current client untouched.
+		c, i, e := connection.Prepare(base)
+		if e != nil {
+			return nil, classify(e)
+		}
+		p.sessions.CloseConnection(id)
+		p.connections.Put(id, c)
+		p.connections.SetValues(id, base)
+		p.saveContext(id, name)
 		i.ConnectionID = id
 		return i, nil
 	case "connection/disconnect":
@@ -230,9 +280,17 @@ func isSearchMutation(method string) bool {
 	}
 }
 
+func copyValues(v map[string]any) map[string]any {
+	out := make(map[string]any, len(v)+1)
+	for k, val := range v {
+		out[k] = val
+	}
+	return out
+}
+
 func knownMethod(method string) bool {
 	switch method {
-	case "connection/test", "connection/connect", "connection/disconnect", "dbx-plugin-k8s/ping",
+	case "connection/test", "connection/connect", "connection/disconnect", "dbx-plugin-k8s/ping", "kube/contexts", "kube/switch-context",
 		"ui/preferences-get", "ui/preferences-set",
 		"mcp/tools", "mcp/call", "ai/snapshot",
 		"kube/cluster-info", "kube/discover", "prometheus/resource-usage-history", "prometheus/pods-metrics", "kube/namespaces", "kube/overview", "kube/metrics", "kube/recent-events", "kube/search",
@@ -313,7 +371,7 @@ func main() {
 	p := &plugin{connections: connection.New(), sessions: sessions.New()}
 	defer p.connections.Close()
 	defer p.sessions.Close()
-	s := dbx.NewServer(dbx.Metadata{ID: "io.local.k8s", Version: "0.1.40", Capabilities: []string{"connections", "events", "mcp"}}, p)
+	s := dbx.NewServer(dbx.Metadata{ID: "io.local.k8s", Version: "0.1.41", Capabilities: []string{"connections", "events", "mcp"}}, p)
 	if e := s.Serve(); e != nil {
 		log.Fatal(e)
 	}

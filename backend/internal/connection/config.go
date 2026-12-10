@@ -8,12 +8,15 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/eryajf/dbx-plugin-k8s/internal/kube"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 )
 
 // Resolved is never serialized: it contains private keys and bearer tokens.
@@ -26,6 +29,36 @@ type Resolved struct {
 	Timeout           time.Duration
 	PrometheusURL     string
 	PrometheusHeaders http.Header
+	Contexts          []kube.ContextInfo
+}
+
+// contextInfos lists the contexts of a loaded kubeconfig in name order.
+func contextInfos(cfg *clientcmdapi.Config) []kube.ContextInfo {
+	out := make([]kube.ContextInfo, 0, len(cfg.Contexts))
+	for name, c := range cfg.Contexts {
+		if c == nil {
+			continue
+		}
+		info := kube.ContextInfo{Name: name, Cluster: c.Cluster, User: c.AuthInfo, Namespace: c.Namespace}
+		if cluster := cfg.Clusters[c.Cluster]; cluster != nil {
+			info.Server = cluster.Server
+		}
+		if user := cfg.AuthInfos[c.AuthInfo]; user != nil {
+			info.Exec = user.Exec != nil
+		}
+		out = append(out, info)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func object(v any) map[string]any { m, _ := v.(map[string]any); return m }
@@ -126,7 +159,7 @@ func Resolve(values map[string]any) (*Resolved, error) {
 	if err != nil {
 		return nil, err
 	}
-	resolved := &Resolved{ID: ID(values), Namespace: get("namespace"), ContextName: get("context"), Timeout: 30 * time.Second, PrometheusURL: promURL, PrometheusHeaders: prometheusHeaders}
+	resolved := &Resolved{ID: ID(values), Namespace: get("namespace"), ContextName: firstNonEmpty(text(values["contextOverride"]), get("context")), Timeout: 30 * time.Second, PrometheusURL: promURL, PrometheusHeaders: prometheusHeaders}
 	if seconds := get("timeout_s"); seconds != "" {
 		n, err := strconv.Atoi(seconds)
 		if err != nil || n < 1 || n > 300 {
@@ -165,6 +198,7 @@ func Resolve(values map[string]any) (*Resolved, error) {
 			if resolved.ContextName == "" {
 				resolved.ContextName = loaded.CurrentContext
 			}
+			resolved.Contexts = contextInfos(loaded)
 			loader = clientcmd.NewNonInteractiveClientConfig(*loaded, resolved.ContextName, overrides, nil)
 		} else {
 			if strings.HasPrefix(path, "~/") {
@@ -184,6 +218,7 @@ func Resolve(values map[string]any) (*Resolved, error) {
 			if resolved.ContextName == "" {
 				resolved.ContextName = raw.CurrentContext
 			}
+			resolved.Contexts = contextInfos(&raw)
 		}
 		cfg, err := loader.ClientConfig()
 		if err != nil {

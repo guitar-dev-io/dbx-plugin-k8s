@@ -21,9 +21,35 @@ import (
 type Manager struct {
 	mu      sync.RWMutex
 	clients map[string]*kube.Client
+	values  map[string]map[string]any
 }
 
-func New() *Manager { return &Manager{clients: make(map[string]*kube.Client)} }
+func New() *Manager {
+	return &Manager{clients: make(map[string]*kube.Client), values: make(map[string]map[string]any)}
+}
+
+// SetValues remembers the connect payload so the context switcher can rebuild
+// the client against another kubeconfig context without asking DBX again.
+func (m *Manager) SetValues(id string, values map[string]any) {
+	m.mu.Lock()
+	m.values[id] = values
+	m.mu.Unlock()
+}
+
+// Values returns a copy of the connect payload recorded by SetValues.
+func (m *Manager) Values(id string) (map[string]any, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	v, ok := m.values[id]
+	if !ok {
+		return nil, false
+	}
+	out := make(map[string]any, len(v)+1)
+	for k, val := range v {
+		out[k] = val
+	}
+	return out, true
+}
 func (m *Manager) Get(id string) (*kube.Client, error) {
 	if id == "" {
 		return nil, errors.New("missing connectionId")
@@ -67,6 +93,7 @@ func Prepare(values map[string]any) (*kube.Client, *Info, error) {
 		return nil, nil, err
 	}
 	c.KubeconfigPath = r.KubeconfigPath
+	c.Contexts = r.Contexts
 	ctx, cancel := c.RequestContext(r.Timeout)
 	defer cancel()
 	promURL := r.PrometheusURL
@@ -114,6 +141,7 @@ func (m *Manager) Remove(id string) {
 	m.mu.Lock()
 	c := m.clients[id]
 	delete(m.clients, id)
+	delete(m.values, id)
 	m.mu.Unlock()
 	if c != nil {
 		c.Close()
@@ -123,6 +151,7 @@ func (m *Manager) Close() {
 	m.mu.Lock()
 	old := m.clients
 	m.clients = make(map[string]*kube.Client)
+	m.values = make(map[string]map[string]any)
 	m.mu.Unlock()
 	for _, c := range old {
 		c.Close()

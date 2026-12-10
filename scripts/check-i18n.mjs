@@ -327,6 +327,26 @@ if (
       )
     else for (const e of r.errors) console.error(`${r.locale}: ${e}`)
   }
+  // Keys referenced from source must exist, otherwise the UI shows the raw key.
+  const srcDir = path.resolve(dir, '../..')
+  const en = JSON.parse(fs.readFileSync(path.join(dir, 'en.json'), 'utf8'))
+  const has = (key) =>
+    key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), en) !== undefined
+  const keyPattern = /(?:\bt\(\s*|titleKey:\s*|i18nKey=)['"]([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)['"]/g
+  const walk = (d) =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+      const full = path.join(d, e.name)
+      if (e.isDirectory()) return e.name === 'workbench' || e.name === 'locales' ? [] : walk(full)
+      return /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [full] : []
+    })
+  for (const file of walk(srcDir)) {
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(keyPattern)) {
+      if (!has(m[1])) {
+        console.error(`${path.relative(srcDir, file)}: missing translation key ${m[1]}`)
+        result.ok = false
+      }
+    }
+  }
   if (!report && !result.ok) process.exitCode = 1
   else if (!report) console.log('i18n check passed')
 }

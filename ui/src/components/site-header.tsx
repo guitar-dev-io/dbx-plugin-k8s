@@ -18,6 +18,7 @@ import {
 } from "@/lib/dbx-ai";
 
 import { DynamicBreadcrumb } from "./dynamic-breadcrumb";
+import { ContextSwitcher } from "./context-switcher";
 import { ModeToggle } from "./mode-toggle";
 import { PortForwardsBadge } from "./port-forwards-badge";
 import { Search } from "./search";
@@ -77,6 +78,7 @@ export function SiteHeader() {
           />
           <DynamicBreadcrumb />
           <div className="ml-auto flex items-center gap-2">
+            <ContextSwitcher />
             <Search />
             <Plus
               className="h-5 w-5 cursor-pointer text-muted-foreground hover:text-foreground"

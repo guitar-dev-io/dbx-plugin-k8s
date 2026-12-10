@@ -80,3 +80,25 @@ func (p *plugin) handlePreferences(method string, v map[string]any, raw json.Raw
 	}
 	return map[string]any{"values": s.values[id]}, nil
 }
+
+const contextPreferenceKey = "kubeContext"
+
+// savedContext returns the kubeconfig context the user last picked in the
+// switcher for this connection, or "" when none was chosen.
+func (p *plugin) savedContext(id string) string {
+	out, perr := p.handlePreferences("ui/preferences-get", map[string]any{"connectionId": id}, json.RawMessage(`{}`))
+	if perr != nil {
+		return ""
+	}
+	if m, ok := out.(map[string]any); ok {
+		if values, ok := m["values"].(map[string]string); ok {
+			return values[contextPreferenceKey]
+		}
+	}
+	return ""
+}
+
+func (p *plugin) saveContext(id, name string) {
+	raw, _ := json.Marshal(map[string]any{"connectionId": id, "key": contextPreferenceKey, "value": name})
+	_, _ = p.handlePreferences("ui/preferences-set", map[string]any{"connectionId": id}, raw)
+}

@@ -7,6 +7,7 @@ import { CRListPage } from './pages/cr-list-page'
 import { FavoritesPage } from './pages/favorites'
 import { Overview } from './pages/overview'
 import { PortForwardsPage } from './pages/port-forwards'
+import { ClustersPage } from './pages/clusters'
 import { ResourceDiagramPage } from './pages/resource-diagram'
 import { ResourceDetail } from './pages/resource-detail'
 import { ResourceList } from './pages/resource-list'
@@ -47,6 +48,10 @@ export const router = createMemoryRouter(
         {
           path: 'crds/:resource/:name',
           element: <ResourceDetail />,
+        },
+        {
+          path: 'clusters',
+          element: <ClustersPage />,
         },
         {
           path: 'resource-diagram',

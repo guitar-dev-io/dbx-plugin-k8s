@@ -64,7 +64,10 @@
     "copyNamespace": "Copy namespace",
     "noData": "No data",
     "favorite": "Add to favorites",
-    "unfavorite": "Remove from favorites"
+    "unfavorite": "Remove from favorites",
+    "copy": "Copy command",
+    "copied": "Copied",
+    "noResults": "No results"
   },
   "modeToggle": {
     "toggleTheme": "Toggle theme"
@@ -194,7 +197,10 @@
     "rolebindings": "Role Bindings",
     "clusterroles": "Cluster Roles",
     "clusterrolebindings": "Cluster Role Bindings",
-    "horizontalpodautoscalers": "HPA"
+    "horizontalpodautoscalers": "HPA",
+    "portForwards": "Port Forwards",
+    "resourceDiagram": "Resource Diagram",
+    "clusters": "Clusters"
   },
   "advancedNetworking": {
     "description": "Manage network policies, gateways, and HTTP routes in one place"
@@ -303,7 +309,8 @@
     "resumeSuccess": "CronJob resumed",
     "jobCreated": "Job created successfully",
     "noJobs": "No jobs found for this CronJob",
-    "noActiveJobs": "No active jobs currently running."
+    "noActiveJobs": "No active jobs currently running.",
+    "runNow": "Run now"
   },
   "ingresses": {
     "ingressClass": "Ingress Class",
@@ -731,7 +738,8 @@
       "startedTitle": "Checkout started",
       "startedDescription": "After Dodo delivers the license, K8s Manager will try to claim it automatically. You can also click Claim License after payment.",
       "unavailableTitle": "Pro checkout is not configured",
-      "unavailableDescription": "Configure the private license service or a Dodo checkout URL before selling Pro licenses."
+      "unavailableDescription": "Configure the private license service or a Dodo checkout URL before selling Pro licenses.",
+      "checkoutId": "Checkout"
     },
     "messages": {
       "loadFailed": "Failed to load license status",
@@ -742,7 +750,11 @@
       "checkoutOpened": "Pro checkout opened",
       "checkoutFailed": "Failed to open Pro checkout",
       "checkoutEmailRequired": "Enter a valid email before purchasing Pro",
-      "invalidCheckoutUrl": "Pro checkout is misconfigured. Refusing to open a non-Dodo checkout URL."
+      "invalidCheckoutUrl": "Pro checkout is misconfigured. Refusing to open a non-Dodo checkout URL.",
+      "claimFailed": "Failed to claim purchased license",
+      "claimNotReady": "License is not ready yet. Wait for Dodo delivery and try again.",
+      "claimReferenceRequired": "Enter the checkout email or start a checkout before claiming the license",
+      "claimed": "License claimed and activated"
     }
   },
   "aboutManagement": {
@@ -1610,7 +1622,10 @@
     "createNewResource": "Create new resource",
     "kubectlTerminal": "Kubectl Terminal",
     "toggleKubectlTerminal": "Toggle Kubectl Terminal",
-    "settings": "Settings"
+    "settings": "Settings",
+    "askDBXAI": "Ask DBX AI",
+    "dbxAIUnavailable": "DBX AI is unavailable",
+    "askDBXAIPrompt": "Analyze the current Kubernetes page and suggest the safest next actions."
   },
   "aiChat": {
     "disclaimer": "AI may make mistakes. Please verify carefully before use.",
@@ -2064,7 +2079,8 @@
     "searchContainers": "Search containers...",
     "noContainersFound": "No containers found.",
     "init": "init",
-    "selectPvc": "Select PVC"
+    "selectPvc": "Select PVC",
+    "selectedPods": "pods selected"
   },
   "podTable": {
     "loading": "Loading pods...",
