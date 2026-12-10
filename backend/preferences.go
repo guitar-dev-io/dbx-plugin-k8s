@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/eryajf/dbx-plugin-k8s/internal/kube"
+	"github.com/eryajf/dbx-plugin-k8s/internal/sessions"
 	dbx "github.com/t8y2/dbx/plugins/sdk/go/dbx-plugin-sdk"
 	"os"
 	"path/filepath"
@@ -101,4 +103,26 @@ func (p *plugin) savedContext(id string) string {
 func (p *plugin) saveContext(id, name string) {
 	raw, _ := json.Marshal(map[string]any{"connectionId": id, "key": contextPreferenceKey, "value": name})
 	_, _ = p.handlePreferences("ui/preferences-set", map[string]any{"connectionId": id}, raw)
+}
+
+const forwardsPreferenceKey = "portForwards"
+
+// autoStartForwards restarts the saved port forwards the user flagged as
+// "start automatically". It runs in the background so connecting stays fast;
+// the forwards close again with the connection like any other session.
+func (p *plugin) autoStartForwards(id string, c *kube.Client) {
+	out, perr := p.handlePreferences("ui/preferences-get", map[string]any{"connectionId": id}, json.RawMessage(`{}`))
+	if perr != nil {
+		return
+	}
+	m, ok := out.(map[string]any)
+	if !ok {
+		return
+	}
+	values, _ := m["values"].(map[string]string)
+	items := sessions.ParseAutoForwards(values[forwardsPreferenceKey])
+	if len(items) == 0 {
+		return
+	}
+	go p.sessions.AutoStart(c.Context, c, id, items)
 }

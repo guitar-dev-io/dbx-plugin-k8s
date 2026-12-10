@@ -698,125 +698,6 @@
       "openLogsDirFailed": "Failed to open logs directory"
     }
   },
-  "licenseManagement": {
-    "title": "License",
-    "fields": {
-      "edition": "Edition",
-      "status": "Status",
-      "plan": "Plan",
-      "customerEmail": "Customer Email",
-      "device": "Activated Device",
-      "lastValidatedAt": "Last Validated",
-      "offlineValidUntil": "Offline Grace Until",
-      "expiresAt": "Expires At"
-    },
-    "values": {
-      "localDevice": "This device"
-    },
-    "features": {
-      "unlocked": "Unlocked Features",
-      "communityOnly": "Community core features are available. Pro features are not unlocked.",
-      "pro": "Pro Feature Matrix",
-      "enabled": "Enabled",
-      "proOnly": "Pro",
-      "requiresPro": "Requires K8s Manager Pro",
-      "proFeature": "Pro feature",
-      "proFeatureDescription": "This capability is reserved for K8s Manager Pro."
-    },
-    "input": {
-      "placeholder": "Paste your license key",
-      "checkoutEmail": "Email for purchase receipt"
-    },
-    "actions": {
-      "activate": "Activate",
-      "refresh": "Refresh License",
-      "deactivate": "Deactivate Device",
-      "buyPro": "Buy Pro",
-      "claimLicense": "Claim License"
-    },
-    "checkout": {
-      "startedTitle": "Checkout started",
-      "startedDescription": "After Dodo delivers the license, K8s Manager will try to claim it automatically. You can also click Claim License after payment.",
-      "unavailableTitle": "Pro checkout is not configured",
-      "unavailableDescription": "Configure the private license service or a Dodo checkout URL before selling Pro licenses.",
-      "checkoutId": "Checkout"
-    },
-    "messages": {
-      "loadFailed": "Failed to load license status",
-      "requestFailed": "License request failed",
-      "activated": "License activated",
-      "refreshed": "License refreshed",
-      "deactivated": "Device deactivated",
-      "checkoutOpened": "Pro checkout opened",
-      "checkoutFailed": "Failed to open Pro checkout",
-      "checkoutEmailRequired": "Enter a valid email before purchasing Pro",
-      "invalidCheckoutUrl": "Pro checkout is misconfigured. Refusing to open a non-Dodo checkout URL.",
-      "claimFailed": "Failed to claim purchased license",
-      "claimNotReady": "License is not ready yet. Wait for Dodo delivery and try again.",
-      "claimReferenceRequired": "Enter the checkout email or start a checkout before claiming the license",
-      "claimed": "License claimed and activated"
-    }
-  },
-  "aboutManagement": {
-    "title": "About",
-    "productName": "K8s Manager",
-    "description": "View build info and update status.",
-    "subtitle": "A Wails v3-based desktop tool for multi-cluster K8S management.",
-    "versionLabel": "Version",
-    "fields": {
-      "version": "Version",
-      "runtime": "Runtime",
-      "buildDate": "Build Date",
-      "commit": "Commit",
-      "repository": "Repository",
-      "license": "License"
-    },
-    "actions": {
-      "checkUpdate": "Check for updates",
-      "openGithub": "GitHub Repository",
-      "downloadUpdate": "Download update",
-      "ignoreVersion": "Ignore this version",
-      "clearIgnored": "Show update again",
-      "showInstaller": "Show installer file",
-      "restartAndInstall": "Restart and install",
-      "viewRelease": "View release",
-      "viewCommit": "View commit",
-      "openRepository": "Open repository"
-    },
-    "update": {
-      "idleTitle": "Manual update check",
-      "idleDescription": "Click \"Check for updates\" to compare this build with the latest GitHub release.",
-      "skippedTitle": "Release comparison unavailable",
-      "skippedDescription": "The current build is a development version, so it cannot be compared with GitHub releases.",
-      "checkingTitle": "Checking for updates...",
-      "checkingDescription": "Comparing the current build with the latest GitHub release.",
-      "availableTitle": "Update available",
-      "availableDescription": "A newer release is available.",
-      "ignoredTitle": "Update ignored",
-      "ignoredDescription": "This version was marked as ignored. You can enable it again at any time.",
-      "upToDateTitle": "You are up to date",
-      "upToDateDescription": "The current build already matches the latest GitHub release.",
-      "localNewerTitle": "Local build is newer",
-      "localNewerDescription": "The local build version is higher than the latest published GitHub release.",
-      "noAssetDescription": "The latest release is available, but there is no in-app update package for the current platform yet.",
-      "currentVersion": "Current version",
-      "latestVersion": "Latest version",
-      "publishedAt": "Published at",
-      "checkedAt": "Checked at",
-      "errorTitle": "Update check failed"
-    },
-    "messages": {
-      "loadFailed": "Failed to load application information"
-    }
-  },
-  "updateToast": {
-    "downloadingTitle": "Downloading update",
-    "failedTitle": "Update download failed",
-    "downloadedTitle": "Update ready to install",
-    "downloadedDescription": "The installer package has been downloaded. Restart the app to continue the update.",
-    "showFile": "Show file",
-    "apply": "Restart and install"
-  },
   "generalManagement": {
     "title": "General",
     "description": "Manage global feature switches and related configuration.",
@@ -2226,7 +2107,6 @@
     "selectPod": "Select pod",
     "selectContainer": "Select container",
     "open": "Open terminal",
-    "proRequired": "Requires K8s Manager Pro",
     "noAvailablePod": "No available pod found for {{source}}.",
     "openFailed": "Failed to open terminal for {{source}}."
   },

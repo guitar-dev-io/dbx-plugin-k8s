@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ResourceType } from '@/types/api'
-import { trackResourceAction } from '@/lib/analytics'
 import { deleteResource } from '@/lib/api'
 import { translateError } from '@/lib/utils'
 
@@ -40,7 +39,6 @@ export function ResourceDeleteConfirmationDialog({
       return
     }
 
-    trackResourceAction(resourceType, 'delete_open')
   }, [open, resourceType])
 
   const handleDelete = async (force?: boolean, wait?: boolean) => {
@@ -50,11 +48,6 @@ export function ResourceDeleteConfirmationDialog({
         force,
         wait,
       })
-      trackResourceAction(resourceType, 'delete', {
-        result: 'success',
-        force: Boolean(force),
-        wait: Boolean(wait),
-      })
       toast.success(
         t('detail.status.deleted', {
           resource: resourceName,
@@ -62,11 +55,6 @@ export function ResourceDeleteConfirmationDialog({
       )
       navigate(`/${resourceType}`)
     } catch (error) {
-      trackResourceAction(resourceType, 'delete', {
-        result: 'error',
-        force: Boolean(force),
-        wait: Boolean(wait),
-      })
       toast.error(translateError(error, t))
     } finally {
       setIsDeleting(false)

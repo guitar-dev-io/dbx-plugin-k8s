@@ -50,7 +50,6 @@ import {
 } from '@/lib/desktop-preferences'
 import { cn, translateError } from '@/lib/utils'
 import { useCluster } from '@/hooks/use-cluster'
-import { useFeature } from '@/hooks/use-license'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -133,7 +132,6 @@ export function ResourceTable<T>({
     isMutating: isFavoritesMutating,
     toggleFavorite,
   } = useFavorites()
-  const canUseBatchActions = useFeature('resource.batchActions')
   const [sorting, setSorting] = useState<SortingState>(initialSorting)
   const legacyPodStatusIds = [
     'common.status',
@@ -1104,26 +1102,12 @@ export function ResourceTable<T>({
                 <Button
                   variant="destructive"
                   onClick={() => handleDeleteDialogChange(true)}
-                  disabled={!canUseBatchActions}
-                  title={
-                    canUseBatchActions
-                      ? undefined
-                      : t(
-                          'licenseManagement.features.requiresPro',
-                          'Requires K8s Manager Pro'
-                        )
-                  }
                   className="gap-2"
                 >
                   <Trash2 className="h-4 w-4" />
-                  {canUseBatchActions
-                    ? t('resourceTable.deleteSelected', {
-                        count: table.getSelectedRowModel().rows.length,
-                      })
-                    : t(
-                        'licenseManagement.features.requiresPro',
-                        'Requires K8s Manager Pro'
-                      )}
+                  {t('resourceTable.deleteSelected', {
+                    count: table.getSelectedRowModel().rows.length,
+                  })}
                 </Button>
               )}
               {showCreateButton && onCreateClick && (

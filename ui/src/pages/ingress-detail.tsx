@@ -26,7 +26,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { trackResourceAction } from '@/lib/analytics'
 import { updateResource, useResource, useResources } from '@/lib/api'
 import { openURL } from '@/lib/desktop'
 import { cn, formatDate, translateError } from '@/lib/utils'
@@ -69,7 +68,7 @@ import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
 import { LabelsAnno } from '@/components/lables-anno'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { RefreshButton } from '@/components/refresh-button'
 import { RelatedResourcesTable } from '@/components/related-resource-table'
 import { ResourceDeleteConfirmationDialog } from '@/components/resource-delete-confirmation-dialog'
@@ -1627,17 +1626,11 @@ export function IngressDetail(props: { name: string; namespace?: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('ingresses', name, namespace, content)
-      trackResourceAction('ingresses', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       await handleRefresh()
       setIsEditDialogOpen(false)
       return true
     } catch (error) {
-      trackResourceAction('ingresses', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -1649,9 +1642,6 @@ export function IngressDetail(props: { name: string; namespace?: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('ingresses', name, namespace, content)
-      trackResourceAction('ingresses', 'config_save', {
-        result: 'success',
-      })
       toast.success(
         t('ingresses.configSaveSuccess', 'Ingress config saved successfully')
       )
@@ -1659,9 +1649,6 @@ export function IngressDetail(props: { name: string; namespace?: string }) {
       setIsEditDialogOpen(false)
       return true
     } catch (error) {
-      trackResourceAction('ingresses', 'config_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -1670,7 +1657,6 @@ export function IngressDetail(props: { name: string; namespace?: string }) {
   }
 
   const handleManualRefresh = async () => {
-    trackResourceAction('ingresses', 'refresh')
     setRefreshKey((prev) => prev + 1)
     await handleRefresh()
   }
@@ -1872,7 +1858,7 @@ export function IngressDetail(props: { name: string; namespace?: string }) {
             value: 'history',
             label: t('detail.tabs.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType="ingresses"
                 name={name}
                 namespace={namespace}

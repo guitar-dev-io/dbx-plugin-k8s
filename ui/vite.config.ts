@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
 import { fileURLToPath, URL } from 'node:url'
 export default defineConfig({
-  // DBX renders the workbench from an about:srcdoc iframe during preview.
+  // DBX renders the plugin UI from an about:srcdoc iframe during preview.
   // Relative ES module imports resolve against about:srcdoc and silently leave
   // the iframe empty, so preview assets must use the dev server origin.
   base: process.env.DBX_PREVIEW_ORIGIN || './',

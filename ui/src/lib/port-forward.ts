@@ -14,6 +14,8 @@ export type SavedForward = {
   local: number
   sessionId?: string
   createdAt: string
+  /** Restart this forward whenever the cluster connection opens (handled by the backend). */
+  autoStart?: boolean
 }
 
 /** A running forward as reported by the backend (port-forward/list). */
@@ -142,6 +144,7 @@ export async function startForward(target: {
     remote: target.remote,
     local: bound,
     sessionId: live.sessionId,
+    autoStart: existing?.autoStart,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   }
   const next = existing
@@ -154,6 +157,12 @@ export async function startForward(target: {
 export async function stopForward(sessionId?: string) {
   if (sessionId) await transport().rpc('port-forward/close', { sessionId }).catch(() => {})
   notify()
+}
+
+/** Turn "start automatically" on or off for one remembered forward. */
+export async function setForwardAutoStart(id: string, autoStart: boolean) {
+  const saved = await loadSavedForwards()
+  await storeSavedForwards(saved.map((item) => (item.id === id ? { ...item, autoStart } : item)))
 }
 
 export async function removeForwards(ids: string[]) {

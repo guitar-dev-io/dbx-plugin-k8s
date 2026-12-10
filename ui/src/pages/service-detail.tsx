@@ -12,7 +12,6 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ResourceType } from '@/types/api'
-import { trackResourceAction } from '@/lib/analytics'
 import { updateResource, useResource, useResources } from '@/lib/api'
 import { getOwnerInfo, getPodStatus } from '@/lib/k8s'
 import { withSubPath } from '@/lib/subpath'
@@ -35,7 +34,7 @@ import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
 import { LabelsAnno } from '@/components/lables-anno'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { RefreshButton } from '@/components/refresh-button'
 import { RelatedResourcesTable } from '@/components/related-resource-table'
 import { ResourceDeleteConfirmationDialog } from '@/components/resource-delete-confirmation-dialog'
@@ -415,17 +414,11 @@ export function ServiceDetail(props: { name: string; namespace?: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('services', name, namespace, content)
-      trackResourceAction('services', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       // Refresh data after successful save
       await handleRefresh()
       return true
     } catch (error) {
-      trackResourceAction('services', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -438,7 +431,6 @@ export function ServiceDetail(props: { name: string; namespace?: string }) {
   }
 
   const handleManualRefresh = async () => {
-    trackResourceAction('services', 'refresh')
     // Increment refresh key to force YamlEditor re-render
     setRefreshKey((prev) => prev + 1)
     await handleRefresh()
@@ -629,7 +621,7 @@ export function ServiceDetail(props: { name: string; namespace?: string }) {
             value: 'history',
             label: t('detail.tabs.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType={'services'}
                 name={name}
                 namespace={namespace}

@@ -6,7 +6,6 @@ import {
   useQuery,
 } from '@tanstack/react-query'
 
-import { trackDesktopEvent } from '@/lib/analytics'
 import {
   addFavoriteResource,
   FavoriteResource,
@@ -130,10 +129,6 @@ export function useFavorites() {
   const addToFavorites = useCallback(
     async (resource: SearchResult) => {
       await addMutation.mutateAsync(resource)
-      trackDesktopEvent('favorite_toggle', {
-        action: 'add',
-        resource_type: resource.resourceType,
-      })
     },
     [addMutation]
   )
@@ -145,10 +140,6 @@ export function useFavorites() {
       // example autoscaling/v1 and autoscaling/v2 HPAs) removes the same
       // object that was originally saved.
       await removeMutation.mutateAsync(findFavorite(resource) ?? resource)
-      trackDesktopEvent('favorite_toggle', {
-        action: 'remove',
-        resource_type: resource.resourceType,
-      })
     },
     [findFavorite, removeMutation]
   )
@@ -164,18 +155,10 @@ export function useFavorites() {
     async (resource: SearchResult) => {
       if (favoriteKeys.has(buildFavoriteKeyFromResource(resource))) {
         await removeMutation.mutateAsync(findFavorite(resource) ?? resource)
-        trackDesktopEvent('favorite_toggle', {
-          action: 'remove',
-          resource_type: resource.resourceType,
-        })
         return false
       }
 
       await addMutation.mutateAsync(resource)
-      trackDesktopEvent('favorite_toggle', {
-        action: 'add',
-        resource_type: resource.resourceType,
-      })
       return true
     },
     [addMutation, favoriteKeys, findFavorite, removeMutation]

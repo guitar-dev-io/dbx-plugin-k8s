@@ -18,7 +18,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResourceTable } from './resource-table'
 
 const deleteResourceMock = vi.fn()
-const useFeatureMock = vi.fn()
 const useResourcesMock = vi.fn()
 const useClusterInfoMock = vi.fn()
 const useFavoritesMock = vi.fn()
@@ -84,10 +83,6 @@ vi.mock('@/lib/api', async () => {
     }),
   }
 })
-
-vi.mock('@/hooks/use-license', () => ({
-  useFeature: (feature: string) => useFeatureMock(feature),
-}))
 
 vi.mock('@/hooks/use-cluster', () => ({
   useCluster: () => ({ currentCluster: currentClusterMock }),
@@ -164,8 +159,6 @@ describe('ResourceTable batch delete confirmation', () => {
     ]
     useClusterInfoMock.mockReset()
     deleteResourceMock.mockResolvedValue(undefined)
-    useFeatureMock.mockReset()
-    useFeatureMock.mockReturnValue(true)
     currentClusterMock = 'test-cluster'
     updateClusterMock = undefined
     toggleFavoriteMock.mockReset()
@@ -493,13 +486,7 @@ describe('ResourceTable batch delete confirmation', () => {
     })
   })
 
-  it('disables batch delete for Community edition', () => {
-    useFeatureMock.mockImplementation((feature: string) => {
-      if (feature === 'resource.batchActions') {
-        return false
-      }
-      return true
-    })
+  it('enables batch delete for selected rows', () => {
     void i18n.changeLanguage('en')
 
     const columnHelper = createColumnHelper<Deployment>()
@@ -522,13 +509,9 @@ describe('ResourceTable batch delete confirmation', () => {
     fireEvent.click(screen.getByLabelText('Select row'))
 
     const batchDeleteButton = screen.getByRole('button', {
-      name: 'Requires K8s Manager Pro',
+      name: /Delete|delete/,
     })
-    expect(batchDeleteButton).toBeDisabled()
-    expect(batchDeleteButton).toHaveAttribute(
-      'title',
-      'Requires K8s Manager Pro'
-    )
+    expect(batchDeleteButton).toBeEnabled()
   })
 
   it('uses the connected cluster default namespace when no selection is saved', async () => {

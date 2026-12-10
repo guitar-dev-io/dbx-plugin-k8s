@@ -2,7 +2,6 @@ import { useTerminal } from '@/contexts/terminal-context'
 import { TerminalSquare } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useFeature } from '@/hooks/use-license'
 import { Button } from '@/components/ui/button'
 
 interface OpenNodeTerminalButtonProps {
@@ -22,19 +21,17 @@ export function OpenNodeTerminalButton({
 }: OpenNodeTerminalButtonProps) {
   const { t } = useTranslation()
   const { openSession } = useTerminal()
-  const canUseNodeTerminal = useFeature('terminal.node')
   const buttonLabel = label ?? t('terminalLauncher.open', 'Open terminal')
-  const upgradeLabel = t('terminalLauncher.proRequired', 'Requires Pro')
 
   return (
     <Button
       variant={variant}
       size={size}
-      disabled={!nodeName || !canUseNodeTerminal}
-      title={canUseNodeTerminal ? buttonLabel : upgradeLabel}
+      disabled={!nodeName}
+      title={buttonLabel}
       aria-label={buttonLabel}
       onClick={() => {
-        if (!nodeName || !canUseNodeTerminal) return
+        if (!nodeName) return
         openSession({
           type: 'node',
           nodeName,

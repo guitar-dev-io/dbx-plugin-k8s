@@ -25,8 +25,6 @@ import { ClusterProvider } from './contexts/cluster-context'
 import { NavigationProvider } from './contexts/navigation-context'
 import { TerminalProvider } from './contexts/terminal-context'
 import { useCluster } from './hooks/use-cluster'
-import { installAnalyticsErrorTracking, trackPage } from './lib/analytics'
-import { getAnalyticsPageKey } from './lib/analytics-route'
 import { apiClient } from './lib/api-client'
 import { getClusterSwitchRedirectPath } from './lib/cluster-switch-navigation'
 import { prefetchMonaco } from './lib/monaco-runtime'
@@ -129,23 +127,9 @@ function AppContent() {
   )
 }
 
-function AnalyticsBridge() {
-  const location = useLocation()
-
-  useEffect(() => {
-    trackPage(getAnalyticsPageKey(location.pathname))
-  }, [location.pathname])
-
-  return null
-}
-
 function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     prefetchMonaco()
-  }, [])
-
-  useEffect(() => {
-    return installAnalyticsErrorTracking()
   }, [])
 
   return (
@@ -164,7 +148,6 @@ function AppProviders({ children }: { children: ReactNode }) {
 function App() {
   return (
     <AppProviders>
-      <AnalyticsBridge />
       <ClusterGate>
         <AppContent />
       </ClusterGate>

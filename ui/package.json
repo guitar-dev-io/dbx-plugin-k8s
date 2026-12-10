@@ -15,7 +15,6 @@
     "format": "prettier --write .",
     "type-check": "tsc -b --pretty false",
     "test": "vitest run",
-    "test:plugin": "vitest run src/workbench",
     "test:watch": "vitest",
     "build:watch": "node ../scripts/watch-ui.mjs",
     "i18n:check": "node ../scripts/check-i18n.mjs",

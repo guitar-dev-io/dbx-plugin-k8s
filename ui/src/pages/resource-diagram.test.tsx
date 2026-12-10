@@ -48,4 +48,38 @@ describe('ResourceDiagramPage', () => {
     fireEvent.click(screen.getByText('mongo-0'))
     expect(screen.getByText('pod page')).toBeInTheDocument()
   })
+
+  it('folds namespaces of a large cluster and lets the user open them', () => {
+    const original = data.pods
+    data.pods = Array.from({ length: 250 }, (_, i) => ({
+      metadata: { name: `web-${i}`, namespace: i < 125 ? 'alpha' : 'beta' },
+      spec: { containers: [{ name: 'c' }] },
+      status: { phase: 'Running', containerStatuses: [{ name: 'c', ready: true, restartCount: 0, state: { running: {} } }] },
+    }))
+    try {
+      render(
+        <MemoryRouter initialEntries={['/resource-diagram']}>
+          <Routes>
+            <Route path="/resource-diagram" element={<ResourceDiagramPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+      // Folded: namespace headers only, no pod cards rendered.
+      expect(screen.getByText('alpha')).toBeInTheDocument()
+      expect(screen.queryByText('web-0')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByLabelText('Expand alpha'))
+      expect(screen.getByText('web-0')).toBeInTheDocument()
+      expect(screen.queryByText('web-200')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByText('Collapse all'))
+      expect(screen.queryByText('web-0')).not.toBeInTheDocument()
+
+      // A search always reveals its matches.
+      fireEvent.change(screen.getByPlaceholderText('Search resources…'), { target: { value: 'web-200' } })
+      expect(screen.getByText('web-200')).toBeInTheDocument()
+    } finally {
+      data.pods = original
+    }
+  })
 })

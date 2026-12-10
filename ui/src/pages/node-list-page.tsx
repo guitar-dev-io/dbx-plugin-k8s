@@ -20,7 +20,6 @@ import {
   formatCompactMemoryValue,
   formatCpuCoreValue,
 } from '@/lib/metric-format'
-import { trackResourceAction } from '@/lib/analytics'
 import { cordonNode, drainNode, uncordonNode } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/desktop'
 import { formatDate, translateError } from '@/lib/utils'
@@ -459,9 +458,6 @@ export function NodeListPage() {
     setIsCordonSubmitting(true)
     try {
       await cordonNode(cordonNodeTarget.metadata.name)
-      trackResourceAction('nodes', 'cordon', {
-        result: 'success',
-      })
       toast.success(
         t('detail.status.nodeCordoned', {
           name: cordonNodeTarget.metadata.name,
@@ -471,9 +467,6 @@ export function NodeListPage() {
       await refreshNodeList()
     } catch (error) {
       console.error('Failed to cordon node:', error)
-      trackResourceAction('nodes', 'cordon', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
     } finally {
       setIsCordonSubmitting(false)
@@ -488,12 +481,6 @@ export function NodeListPage() {
     setIsDrainSubmitting(true)
     try {
       await drainNode(drainNodeTarget.metadata.name, drainOptions)
-      trackResourceAction('nodes', 'drain', {
-        result: 'success',
-        force: drainOptions.force,
-        delete_local_data: drainOptions.deleteLocalData,
-        ignore_daemonsets: drainOptions.ignoreDaemonsets,
-      })
       toast.success(
         t('detail.status.nodeDrainInitiated', {
           name: drainNodeTarget.metadata.name,
@@ -504,12 +491,6 @@ export function NodeListPage() {
       await refreshNodeList()
     } catch (error) {
       console.error('Failed to drain node:', error)
-      trackResourceAction('nodes', 'drain', {
-        result: 'error',
-        force: drainOptions.force,
-        delete_local_data: drainOptions.deleteLocalData,
-        ignore_daemonsets: drainOptions.ignoreDaemonsets,
-      })
       toast.error(translateError(error, t))
     } finally {
       setIsDrainSubmitting(false)
@@ -524,9 +505,6 @@ export function NodeListPage() {
     setIsUncordonSubmitting(true)
     try {
       await uncordonNode(uncordonNodeTarget.metadata.name)
-      trackResourceAction('nodes', 'uncordon', {
-        result: 'success',
-      })
       toast.success(
         t('detail.status.nodeUncordoned', {
           name: uncordonNodeTarget.metadata.name,
@@ -536,9 +514,6 @@ export function NodeListPage() {
       await refreshNodeList()
     } catch (error) {
       console.error('Failed to uncordon node:', error)
-      trackResourceAction('nodes', 'uncordon', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
     } finally {
       setIsUncordonSubmitting(false)

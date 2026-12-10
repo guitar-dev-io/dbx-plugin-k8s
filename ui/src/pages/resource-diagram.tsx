@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
-import { IconBox, IconFocusCentered, IconMinus, IconPlus, IconRefresh, IconSearch } from '@tabler/icons-react'
+import { IconBox, IconChevronDown, IconChevronRight, IconFocusCentered, IconMinus, IconPlus, IconRefresh, IconSearch } from '@tabler/icons-react'
 import type { Pod } from 'kubernetes-types/core/v1'
 import { useNavigate } from 'react-router-dom'
 
@@ -39,6 +39,8 @@ const BAR: Record<Health, string> = {
 
 const MIN_ZOOM = 0.2
 const MAX_ZOOM = 2
+/** Above this many pods the diagram starts with namespaces folded so it stays fast. */
+export const AUTO_COLLAPSE_PODS = 200
 const clamp = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z))
 
 function PodCard({ pod, onOpen }: { pod: DiagramPod; onOpen: () => void }) {
@@ -136,6 +138,24 @@ export function ResourceDiagramPage() {
     return { namespaces: shown.length, workloads, pods: podCount }
   }, [shown])
 
+  // Folding. 'auto' folds everything for big clusters; the user's own toggles
+  // are kept as overrides of that default. A search always shows its matches.
+  const [fold, setFold] = useState<'auto' | 'open' | 'closed'>('auto')
+  const [toggled, setToggled] = useState<Set<string>>(new Set())
+  const defaultOpen = fold === 'open' ? true : fold === 'closed' ? false : totals.pods <= AUTO_COLLAPSE_PODS
+  const searching = query.trim() !== ''
+  const isOpen = (name: string) => searching || defaultOpen !== toggled.has(name)
+  const toggle = (name: string) =>
+    setToggled((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(name)) next.add(name)
+      return next
+    })
+  const setAll = (mode: 'open' | 'closed') => {
+    setFold(mode)
+    setToggled(new Set())
+  }
+
   // Pan and zoom.
   const [view, setView] = useState({ x: 24, y: 24, zoom: 1 })
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
@@ -199,6 +219,12 @@ export function ResourceDiagramPage() {
         >
           <IconRefresh className={cn('size-4', fetching && 'animate-spin')} />
         </Button>
+        <Button variant="outline" size="sm" onClick={() => setAll('open')} disabled={searching}>
+          Expand all
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setAll('closed')} disabled={searching}>
+          Collapse all
+        </Button>
         <div className="ml-auto flex gap-2 text-sm text-muted-foreground">
           <span className="rounded-full border px-2.5 py-0.5">{totals.namespaces} namespaces</span>
           <span className="rounded-full border px-2.5 py-0.5">{totals.workloads} workloads</span>
@@ -221,31 +247,51 @@ export function ResourceDiagramPage() {
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
         >
           <div className="flex w-max max-w-[2400px] flex-wrap items-start gap-6">
-            {shown.map((n) => (
-              <section key={n.name} className={cn('max-w-[1150px] rounded-xl border-2 p-4', FRAME[n.health])}>
-                <button
-                  type="button"
-                  className="mb-3 flex items-center gap-2 text-sm font-semibold hover:underline"
-                  onClick={() => open(`/namespaces/${n.name}`)}
-                >
-                  <span className={cn('size-2.5 rounded-full', DOT[n.health])} />
-                  {n.name}
-                  <span className="font-normal text-muted-foreground">({n.podCount})</span>
-                </button>
-                {n.standalone.length > 0 && (
-                  <div className="mb-3 flex flex-wrap gap-2">
-                    {n.standalone.map((pod) => (
-                      <PodCard key={pod.name} pod={pod} onOpen={() => open(`/pods/${pod.namespace}/${pod.name}`)} />
-                    ))}
+            {shown.map((n) => {
+              const open_ = isOpen(n.name)
+              const Chevron = open_ ? IconChevronDown : IconChevronRight
+              return (
+                <section key={n.name} className={cn('max-w-[1150px] rounded-xl border-2 p-4', FRAME[n.health])}>
+                  <div className={cn('flex items-center gap-1', open_ && 'mb-3')}>
+                    <button
+                      type="button"
+                      className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                      aria-label={`${open_ ? 'Collapse' : 'Expand'} ${n.name}`}
+                      aria-expanded={open_}
+                      onClick={() => toggle(n.name)}
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <Chevron className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 text-sm font-semibold hover:underline"
+                      onClick={() => open(`/namespaces/${n.name}`)}
+                    >
+                      <span className={cn('size-2.5 rounded-full', DOT[n.health])} />
+                      {n.name}
+                      <span className="font-normal text-muted-foreground">({n.podCount})</span>
+                    </button>
                   </div>
-                )}
-                <div className="flex flex-wrap items-start gap-3">
-                  {n.workloads.map((w) => (
-                    <WorkloadBox key={`${w.kind}/${w.name}`} workload={w} open={open} />
-                  ))}
-                </div>
-              </section>
-            ))}
+                  {open_ && (
+                    <>
+                      {n.standalone.length > 0 && (
+                        <div className="mb-3 flex flex-wrap gap-2">
+                          {n.standalone.map((pod) => (
+                            <PodCard key={pod.name} pod={pod} onOpen={() => open(`/pods/${pod.namespace}/${pod.name}`)} />
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-start gap-3">
+                        {n.workloads.map((w) => (
+                          <WorkloadBox key={`${w.kind}/${w.name}`} workload={w} open={open} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )
+            })}
           </div>
         </div>
 

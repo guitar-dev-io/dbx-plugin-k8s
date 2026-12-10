@@ -6,8 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IngressDetail } from './ingress-detail'
 
-const mockUseFeature = vi.fn(() => true)
-vi.mock('@/hooks/use-license', () => ({ useFeature: () => mockUseFeature() }))
 const mockUseResource = vi.fn()
 const mockUseResources = vi.fn()
 const mockUpdateResource = vi.fn()
@@ -93,7 +91,6 @@ vi.mock('@/components/resource-delete-confirmation-dialog', () => ({
 
 describe('IngressDetail', () => {
   beforeEach(() => {
-    mockUseFeature.mockReturnValue(true)
     Element.prototype.scrollIntoView = vi.fn()
     mockUseResource.mockReset()
     mockUseResources.mockReset()
@@ -106,14 +103,6 @@ describe('IngressDetail', () => {
     })
     mockUpdateResource.mockReset()
     mockUpdateResource.mockResolvedValue(undefined)
-  })
-
-  it('keeps history unavailable when its capability is disabled', () => {
-    mockUseFeature.mockReturnValue(false)
-    mockUseResource.mockReturnValue({ data: { metadata: { name: 'gateway', namespace: 'default', creationTimestamp: '2026-05-10T13:53:27.000Z' }, spec: {} }, isLoading: false })
-    renderIngressDetail()
-    expect(mockResourceHistoryTable).not.toHaveBeenCalled()
-    expect(screen.queryByText('history')).not.toBeInTheDocument()
   })
 
   it('renders ingress routes grouped by host', () => {

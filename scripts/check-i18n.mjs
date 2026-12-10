@@ -336,7 +336,7 @@ if (
   const walk = (d) =>
     fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
       const full = path.join(d, e.name)
-      if (e.isDirectory()) return e.name === 'workbench' || e.name === 'locales' ? [] : walk(full)
+      if (e.isDirectory()) return e.name === 'locales' ? [] : walk(full)
       return /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [full] : []
     })
   for (const file of walk(srcDir)) {

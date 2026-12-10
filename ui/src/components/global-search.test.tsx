@@ -21,8 +21,7 @@ const {
     isMutating: false,
   },
 }))
-const { trackDesktopEvent, setCurrentClusterMock } = vi.hoisted(() => ({
-  trackDesktopEvent: vi.fn(),
+const { setCurrentClusterMock } = vi.hoisted(() => ({
   setCurrentClusterMock: vi.fn(),
 }))
 const clustersMock = [
@@ -184,9 +183,6 @@ vi.mock('@/contexts/runtime-context', () => ({
   }),
 }))
 
-vi.mock('@/lib/analytics', () => ({
-  trackDesktopEvent,
-}))
 
 vi.mock('@/contexts/sidebar-config-context', () => ({
   useSidebarConfig: () => ({
@@ -229,7 +225,6 @@ describe('GlobalSearch', () => {
     openSearchMock.mockClear()
     globalSearchMock.mockReset()
     globalSearchMock.mockResolvedValue({ results: [] })
-    trackDesktopEvent.mockClear()
     setCurrentClusterMock.mockClear()
     toastErrorMock.mockReset()
     toggleFavoriteMock.mockReset()
@@ -249,11 +244,6 @@ describe('GlobalSearch', () => {
     fireEvent.click(screen.getByText('globalSearch.switchClusterMode'))
 
     expect(openSearchMock).toHaveBeenCalledWith('cluster')
-    expect(trackDesktopEvent).toHaveBeenCalledWith('global_search_select', {
-      mode: 'all',
-      item_type: 'action',
-      action_id: 'switch-cluster-mode',
-    })
   })
 
   it('shows cluster results locally in cluster mode without calling resource search', async () => {
@@ -334,20 +324,10 @@ describe('GlobalSearch', () => {
     })
 
     await waitFor(() => {
-      expect(trackDesktopEvent).toHaveBeenCalledWith('global_search_query', {
-        mode: 'all',
-        query_length: 2,
-        result_count: 1,
-      })
     })
 
     fireEvent.click(screen.getByText('nginx'))
 
-    expect(trackDesktopEvent).toHaveBeenCalledWith('global_search_select', {
-      mode: 'all',
-      item_type: 'resource',
-      resource_type: 'pods',
-    })
 
     expect(
       JSON.parse(localStorage.getItem('global-search-history-v1-prod') || '[]')
@@ -964,10 +944,6 @@ describe('GlobalSearch', () => {
       expect(setCurrentClusterMock).toHaveBeenCalledWith('dev')
     })
 
-    expect(trackDesktopEvent).toHaveBeenCalledWith('global_search_select', {
-      mode: 'cluster',
-      item_type: 'cluster',
-    })
   })
 
   it('shows the current cluster search history in reverse chronological order', () => {

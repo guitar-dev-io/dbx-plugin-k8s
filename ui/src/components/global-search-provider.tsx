@@ -8,16 +8,15 @@ import {
   useState,
 } from 'react'
 
-import { trackDesktopEvent } from '@/lib/analytics'
 
 export type GlobalSearchMode = 'all' | 'cluster'
 
 interface GlobalSearchContextType {
   isOpen: boolean
   mode: GlobalSearchMode
-  openSearch: (mode?: GlobalSearchMode, entry?: string) => void
+  openSearch: (mode?: GlobalSearchMode) => void
   closeSearch: () => void
-  toggleSearch: (mode?: GlobalSearchMode, entry?: string) => void
+  toggleSearch: (mode?: GlobalSearchMode) => void
 }
 
 const GlobalSearchContext = createContext<GlobalSearchContextType | undefined>(
@@ -43,11 +42,7 @@ export function GlobalSearchProvider({ children }: GlobalSearchProviderProps) {
   const [mode, setMode] = useState<GlobalSearchMode>('all')
 
   const openSearch = useCallback(
-    (nextMode: GlobalSearchMode = 'all', entry: string = 'ui') => {
-      trackDesktopEvent('global_search_open', {
-        mode: nextMode,
-        entry,
-      })
+    (nextMode: GlobalSearchMode = 'all') => {
       setMode(nextMode)
       setIsOpen(true)
     },
@@ -60,18 +55,9 @@ export function GlobalSearchProvider({ children }: GlobalSearchProviderProps) {
   }, [])
 
   const toggleSearch = useCallback(
-    (nextMode: GlobalSearchMode = 'all', entry: string = 'ui') => {
+    (nextMode: GlobalSearchMode = 'all') => {
       setMode(nextMode)
-      setIsOpen((prev) => {
-        const nextOpen = !prev
-        if (nextOpen) {
-          trackDesktopEvent('global_search_open', {
-            mode: nextMode,
-            entry,
-          })
-        }
-        return nextOpen
-      })
+      setIsOpen((prev) => !prev)
     },
     []
   )
@@ -85,14 +71,14 @@ export function GlobalSearchProvider({ children }: GlobalSearchProviderProps) {
         e.key.toLowerCase() === 'k'
       ) {
         e.preventDefault()
-        openSearch('cluster', 'shortcut')
+        openSearch('cluster')
         return
       }
 
       // Command+K or Ctrl+K to open search
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        openSearch('all', 'shortcut')
+        openSearch('all')
         return
       }
 

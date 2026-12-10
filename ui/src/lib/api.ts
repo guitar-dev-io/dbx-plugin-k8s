@@ -1,6 +1,4 @@
 export type { PaginatedResult } from './api/shared'
 export * from './api/core'
 export * from './api/observability'
-export * from './api/system'
 export * from './api/admin'
-export * from './api/license'

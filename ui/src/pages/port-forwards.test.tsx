@@ -72,6 +72,18 @@ describe('buildRows', () => {
   })
 })
 
+describe('buildRows after a restart', () => {
+  it('re-attaches an auto-started forward that got a new session id', () => {
+    const rows = buildRows(
+      [saved({ sessionId: 'gone', autoStart: true })],
+      [{ sessionId: 'fresh', ready: true, resource: 'services', namespace: 'default', name: 'web', ports: [{ Local: 8081, Remote: 8080 }] }]
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].state).toBe('active')
+    expect(rows[0].live?.sessionId).toBe('fresh')
+  })
+})
+
 describe('PortForwardsPage', () => {
   it('shows a stopped forward and restarts it with play', async () => {
     let store = JSON.stringify([saved({ sessionId: 'old' })])
@@ -101,5 +113,27 @@ describe('PortForwardsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(screen.getByText('Active 1')).toBeInTheDocument())
     expect(JSON.parse(store)[0].sessionId).toBe('new')
+  })
+
+  it('saves the auto-start choice for a forward', async () => {
+    let store = JSON.stringify([saved({ sessionId: undefined })])
+    installBridge(async (method, params) => {
+      if (method === 'ui/preferences-get') return { values: { portForwards: store } }
+      if (method === 'ui/preferences-set') {
+        store = String(params.value)
+        return { values: {} }
+      }
+      if (method === 'port-forward/list') return []
+      return {}
+    })
+    render(
+      <MemoryRouter>
+        <PortForwardsPage />
+      </MemoryRouter>
+    )
+    const toggle = await screen.findByRole('switch', { name: 'Auto-start web' })
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    await waitFor(() => expect(JSON.parse(store)[0].autoStart).toBe(true))
   })
 })

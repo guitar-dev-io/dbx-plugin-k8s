@@ -1,5 +1,3 @@
-import { trackEvent } from './analytics'
-import { getCurrentAnalyticsPageKey } from './analytics-route'
 import { withSubPath } from './subpath'
 
 export const DESKTOP_LOCAL_RUNTIME = 'desktop-local'
@@ -103,51 +101,6 @@ export interface DesktopAppInfo {
   paths: DesktopAppPaths
 }
 
-export interface DesktopUpdateAsset {
-  name: string
-  downloadUrl: string
-  contentType?: string
-  size?: number
-}
-
-export interface DesktopUpdateCheckInfo {
-  currentVersion: string
-  latestVersion: string
-  comparison: 'update_available' | 'up_to_date' | 'local_newer' | 'uncomparable'
-  hasNewVersion: boolean
-  releaseUrl: string
-  releaseNotes: string
-  publishedAt: string
-  ignored: boolean
-  assetAvailable: boolean
-  asset?: DesktopUpdateAsset
-  checkedAt: string
-}
-
-export interface DesktopUpdateState {
-  ignoredVersion: string
-  lastCheck?: DesktopUpdateCheckInfo
-  download?: {
-    status: 'downloading' | 'download_failed'
-    version: string
-    assetName: string
-    downloadUrl: string
-    targetPath: string
-    receivedBytes: number
-    totalBytes: number
-    speedBytesPerSec: number
-    error?: string
-    startedAt?: string
-    updatedAt?: string
-  }
-  readyToApply?: {
-    version: string
-    assetName: string
-    path: string
-    downloadedAt?: string
-  }
-}
-
 export interface DesktopNavigationState {
   windowName: string
   canGoBack: boolean
@@ -164,32 +117,6 @@ const DEFAULT_CAPABILITIES: DesktopCapabilities = {
 
 let desktopModePromise: Promise<boolean> | null = null
 let desktopStatusPromise: Promise<DesktopStatus> | null = null
-
-function trackDesktopAction(
-  name: string,
-  data: Record<string, string | number | boolean> = {}
-) {
-  trackEvent(name, {
-    runtime: 'desktop',
-    page: getCurrentAnalyticsPageKey(),
-    ...data,
-  })
-}
-
-function classifyTrackedUrl(url: string) {
-  if (typeof window === 'undefined') {
-    return 'unknown'
-  }
-
-  try {
-    const resolved = new URL(url, window.location.href)
-    return resolved.origin === window.location.origin
-      ? 'same_origin'
-      : 'external'
-  } catch {
-    return 'invalid'
-  }
-}
 
 export function getDesktopStatus(): Promise<DesktopStatus> {
   if (!desktopStatusPromise) {
@@ -211,17 +138,12 @@ export async function openURL(
   url: string,
   options: DesktopWindowOptions = {}
 ): Promise<void> {
-  const target = classifyTrackedUrl(url)
   const desktopMode = await isDesktopMode()
   try {
     if (desktopMode) {
       await postDesktop('/api/desktop/open-url', {
         url,
         ...options,
-      })
-      trackDesktopAction('desktop_link_open', {
-        target,
-        transport: 'desktop_host',
       })
       return
     }
@@ -230,12 +152,6 @@ export async function openURL(
   }
 
   window.open(url, '_blank', 'noopener,noreferrer')
-  if (desktopMode) {
-    trackDesktopAction('desktop_link_open', {
-      target,
-      transport: 'browser',
-    })
-  }
 }
 
 export async function openNativeFile(
@@ -252,10 +168,6 @@ export async function openNativeFile(
       ...options,
     }
   )
-  trackDesktopAction('desktop_file_open', {
-    mode: options.readContent === false ? 'select' : 'read_content',
-    result: result.canceled ? 'canceled' : 'selected',
-  })
   return result
 }
 
@@ -270,10 +182,6 @@ export async function saveNativeFile(
     '/api/desktop/save-file',
     options
   )
-  trackDesktopAction('desktop_file_save', {
-    mode: 'native',
-    result: result.canceled ? 'canceled' : 'saved',
-  })
   return result
 }
 
@@ -289,19 +197,12 @@ export async function saveTextFile(
     return result ? { canceled: false, path: result.path } : { canceled: true }
   }
 
-  const desktopMode = await isDesktopMode()
   const nativeResult = await saveNativeFile(options)
   if (nativeResult) {
     return nativeResult
   }
 
   browserDownload(options.content, options.suggestedName || 'download.txt')
-  if (desktopMode) {
-    trackDesktopAction('desktop_file_save', {
-      mode: 'browser_fallback',
-      result: 'saved',
-    })
-  }
   return { canceled: false }
 }
 
@@ -316,19 +217,11 @@ export async function downloadNativeFile(
     '/api/desktop/download-to-path',
     options
   )
-  trackDesktopAction('desktop_file_download', {
-    result: result.canceled ? 'canceled' : 'saved',
-  })
   return result
 }
 
 export async function openPath(path: string): Promise<boolean> {
   const opened = await invokeDesktopAction('/api/desktop/open-path', { path })
-  if (opened) {
-    trackDesktopAction('desktop_path_action', {
-      action: 'open_path',
-    })
-  }
   return opened
 }
 
@@ -336,61 +229,31 @@ export async function revealPath(path: string): Promise<boolean> {
   const revealed = await invokeDesktopAction('/api/desktop/reveal-path', {
     path,
   })
-  if (revealed) {
-    trackDesktopAction('desktop_path_action', {
-      action: 'reveal_path',
-    })
-  }
   return revealed
 }
 
 export async function openLogsDir(): Promise<boolean> {
   const opened = await invokeDesktopAction('/api/desktop/open-logs-dir')
-  if (opened) {
-    trackDesktopAction('desktop_path_action', {
-      action: 'open_logs_dir',
-    })
-  }
   return opened
 }
 
 export async function openConfigDir(): Promise<boolean> {
   const opened = await invokeDesktopAction('/api/desktop/open-config-dir')
-  if (opened) {
-    trackDesktopAction('desktop_path_action', {
-      action: 'open_config_dir',
-    })
-  }
   return opened
 }
 
 export async function focusDesktopApp(): Promise<boolean> {
   const focused = await invokeDesktopAction('/api/desktop/window/focus')
-  if (focused) {
-    trackDesktopAction('desktop_window_action', {
-      action: 'focus',
-    })
-  }
   return focused
 }
 
 export async function hideDesktopApp(): Promise<boolean> {
   const hidden = await invokeDesktopAction('/api/desktop/window/hide')
-  if (hidden) {
-    trackDesktopAction('desktop_window_action', {
-      action: 'hide',
-    })
-  }
   return hidden
 }
 
 export async function quitDesktopApp(): Promise<boolean> {
   const quit = await invokeDesktopAction('/api/desktop/window/quit')
-  if (quit) {
-    trackDesktopAction('desktop_window_action', {
-      action: 'quit',
-    })
-  }
   return quit
 }
 
@@ -401,19 +264,11 @@ export async function copyTextToClipboard(text: string): Promise<void> {
     desktopMode &&
     (await invokeDesktopAction('/api/desktop/copy-to-clipboard', { text }))
   ) {
-    trackDesktopAction('clipboard_copy', {
-      transport: 'native',
-    })
     return
   }
 
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text)
-    if (desktopMode) {
-      trackDesktopAction('clipboard_copy', {
-        transport: 'clipboard_api',
-      })
-    }
     return
   }
 
@@ -431,24 +286,12 @@ export async function copyTextToClipboard(text: string): Promise<void> {
   } finally {
     textarea.remove()
   }
-  if (desktopMode) {
-    trackDesktopAction('clipboard_copy', {
-      transport: 'exec_command',
-    })
-  }
 }
 
 export async function importKubeconfig(content?: string): Promise<boolean> {
   const imported = await invokeDesktopAction('/api/desktop/import-kubeconfig', {
     content,
   })
-  if (imported) {
-    trackEvent('kubeconfig_import', {
-      runtime: 'desktop',
-      mode: content?.trim() ? 'text_import' : 'file_dialog',
-      page: getCurrentAnalyticsPageKey(),
-    })
-  }
   return imported
 }
 
@@ -468,76 +311,6 @@ export async function getDesktopAppInfo(): Promise<DesktopAppInfo | null> {
   }
 
   return (await response.json()) as DesktopAppInfo
-}
-
-export async function getDesktopUpdateState(): Promise<DesktopUpdateState | null> {
-  if (!(await isDesktopMode())) {
-    return null
-  }
-
-  const response = await fetch(withSubPath('/api/desktop/update/state'), {
-    credentials: 'include',
-  })
-  if (!response.ok) {
-    const error = (await response.json().catch(() => ({}))) as {
-      error?: string
-    }
-    throw new Error(error.error || `Desktop request failed: ${response.status}`)
-  }
-
-  return (await response.json()) as DesktopUpdateState
-}
-
-export async function checkDesktopUpdate(
-  force: boolean = false
-): Promise<DesktopUpdateCheckInfo | null> {
-  if (!(await isDesktopMode())) {
-    return null
-  }
-
-  return postDesktop<DesktopUpdateCheckInfo>('/api/desktop/update/check', {
-    force,
-  })
-}
-
-export async function ignoreDesktopUpdate(version: string): Promise<boolean> {
-  return invokeDesktopAction('/api/desktop/update/ignore', { version })
-}
-
-export async function clearIgnoredDesktopUpdate(): Promise<boolean> {
-  return invokeDesktopAction('/api/desktop/update/clear-ignore')
-}
-
-export async function startDesktopUpdateDownload(
-  version: string
-): Promise<DesktopUpdateState | null> {
-  if (!(await isDesktopMode())) {
-    return null
-  }
-
-  return postDesktop<DesktopUpdateState>('/api/desktop/update/download', {
-    version,
-  })
-}
-
-export async function retryDesktopUpdateDownload(): Promise<DesktopUpdateState | null> {
-  if (!(await isDesktopMode())) {
-    return null
-  }
-
-  return postDesktop<DesktopUpdateState>('/api/desktop/update/retry', {})
-}
-
-export async function cancelDesktopUpdateDownload(): Promise<DesktopUpdateState | null> {
-  if (!(await isDesktopMode())) {
-    return null
-  }
-
-  return postDesktop<DesktopUpdateState>('/api/desktop/update/cancel', {})
-}
-
-export async function applyDesktopUpdate(): Promise<boolean> {
-  return invokeDesktopAction('/api/desktop/update/apply')
 }
 
 export function getDesktopWindowName(): string {

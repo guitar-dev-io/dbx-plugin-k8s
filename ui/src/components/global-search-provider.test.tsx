@@ -3,13 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { GlobalSearchProvider, useGlobalSearch } from './global-search-provider'
 
-const { trackDesktopEvent } = vi.hoisted(() => ({
-  trackDesktopEvent: vi.fn(),
-}))
-
-vi.mock('@/lib/analytics', () => ({
-  trackDesktopEvent,
-}))
 
 function createStorage() {
   let store: Record<string, string> = {}
@@ -61,7 +54,6 @@ function GlobalSearchConsumer() {
 
 describe('GlobalSearchProvider', () => {
   it('opens global search from the keyboard and closes on escape', async () => {
-    trackDesktopEvent.mockReset()
     render(
       <GlobalSearchProvider>
         <GlobalSearchConsumer />
@@ -77,20 +69,12 @@ describe('GlobalSearchProvider', () => {
       expect(screen.getByTestId('state')).toHaveTextContent('open')
       expect(screen.getByTestId('mode')).toHaveTextContent('all')
     })
-    expect(trackDesktopEvent).toHaveBeenNthCalledWith(1, 'global_search_open', {
-      mode: 'all',
-      entry: 'shortcut',
-    })
 
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true, shiftKey: true })
 
     await waitFor(() => {
       expect(screen.getByTestId('state')).toHaveTextContent('open')
       expect(screen.getByTestId('mode')).toHaveTextContent('cluster')
-    })
-    expect(trackDesktopEvent).toHaveBeenNthCalledWith(2, 'global_search_open', {
-      mode: 'cluster',
-      entry: 'shortcut',
     })
 
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -102,7 +86,6 @@ describe('GlobalSearchProvider', () => {
   })
 
   it('opens global search before focused content can stop keydown bubbling', async () => {
-    trackDesktopEvent.mockReset()
     render(
       <GlobalSearchProvider>
         <GlobalSearchConsumer />
@@ -116,10 +99,6 @@ describe('GlobalSearchProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('state')).toHaveTextContent('open')
       expect(screen.getByTestId('mode')).toHaveTextContent('all')
-    })
-    expect(trackDesktopEvent).toHaveBeenCalledWith('global_search_open', {
-      mode: 'all',
-      entry: 'shortcut',
     })
   })
 })

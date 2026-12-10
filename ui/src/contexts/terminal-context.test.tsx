@@ -3,13 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TerminalProvider, useTerminal } from './terminal-context'
 
-const { trackEvent } = vi.hoisted(() => ({
-  trackEvent: vi.fn(),
-}))
-
-vi.mock('@/lib/analytics', () => ({
-  trackEvent,
-}))
 
 function createStorage() {
   let store: Record<string, string> = {}
@@ -109,25 +102,16 @@ describe('TerminalProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('state')).toHaveTextContent('open/expanded')
     })
-    expect(trackEvent).toHaveBeenCalledWith('kubectl_terminal_open', {
-      runtime: 'desktop',
-      entry: 'button',
-      page: 'overview',
-      type: 'kubectl',
-      source: 'global',
-    })
 
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
     await waitFor(() => {
       expect(screen.getByTestId('state')).toHaveTextContent('open/minimized')
     })
-    expect(trackEvent).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
     await waitFor(() => {
       expect(screen.getByTestId('state')).toHaveTextContent('open/expanded')
     })
-    expect(trackEvent).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'close' }))
     await waitFor(() => {

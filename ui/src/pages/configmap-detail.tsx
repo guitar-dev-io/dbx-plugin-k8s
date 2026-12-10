@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { trackResourceAction } from '@/lib/analytics'
 import { updateResource, useResource } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/desktop'
 import { getOwnerInfo } from '@/lib/k8s'
@@ -35,7 +34,7 @@ import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
 import { LabelsAnno } from '@/components/lables-anno'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { RefreshButton } from '@/components/refresh-button'
 import { RelatedResourcesTable } from '@/components/related-resource-table'
 import { ResourceDeleteConfirmationDialog } from '@/components/resource-delete-confirmation-dialog'
@@ -463,16 +462,10 @@ export function ConfigMapDetail(props: { namespace: string; name: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('configmaps', name, namespace, content)
-      trackResourceAction('configmaps', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       await handleRefresh()
       return true
     } catch (error) {
-      trackResourceAction('configmaps', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -490,31 +483,16 @@ export function ConfigMapDetail(props: { namespace: string; name: string }) {
         ...(data as ConfigMap),
         data: editingDataKey ? { ...(data.data || {}), ...nextData } : nextData,
       })
-      trackResourceAction(
-        'configmaps',
-        editingDataKey ? 'data_entry_save' : 'data_form_save',
-        {
-        result: 'success',
-        }
-      )
       toast.success(t('configMaps.dataSaved'))
       await handleRefresh()
       return true
     } catch (error) {
-      trackResourceAction(
-        'configmaps',
-        editingDataKey ? 'data_entry_save' : 'data_form_save',
-        {
-        result: 'error',
-        }
-      )
       toast.error(translateError(error, t))
       return false
     }
   }
 
   const handleManualRefresh = async () => {
-    trackResourceAction('configmaps', 'refresh')
     setRefreshKey((prev) => prev + 1)
     await handleRefresh()
   }
@@ -797,7 +775,7 @@ export function ConfigMapDetail(props: { namespace: string; name: string }) {
             value: 'history',
             label: t('detail.tabs.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType="configmaps"
                 name={name}
                 namespace={namespace}

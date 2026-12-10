@@ -39,7 +39,6 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Cluster } from '@/types/api'
-import { trackDesktopEvent } from '@/lib/analytics'
 import { globalSearch, SearchResult } from '@/lib/api'
 import { getDBXResourcePath } from '@/lib/dbx-resource-discovery'
 import {
@@ -615,11 +614,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
           if (oldest === undefined) break
           searchCache.current.delete(oldest)
         }
-        trackDesktopEvent('global_search_query', {
-          mode,
-          query_length: normalizedQuery.length,
-          result_count: response.results.length,
-        })
       } catch (error) {
         if (requestId !== searchRequest.current || controller.signal.aborted) {
           return
@@ -629,12 +623,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
         setSearchIndexSyncing(false)
         lastFailedQuery.current = normalizedQuery
         setSearchError(error instanceof Error ? error.message : String(error))
-        trackDesktopEvent('global_search_query', {
-          mode,
-          query_length: normalizeSearchQuery(searchQuery).length,
-          result_count: 0,
-          result: 'error',
-        })
       } finally {
         if (searchAbort.current === controller) {
           searchAbort.current = null
@@ -719,18 +707,11 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
   const handleSelect = useCallback(
     (
       path: string,
-      itemType: 'navigation' | 'resource' | 'action' | 'cluster',
-      data: Record<string, string | number | boolean> = {},
       historyEntry?: SearchHistoryEntryInput
     ) => {
       if (historyEntry) {
         saveHistoryEntry(historyEntry)
       }
-      trackDesktopEvent('global_search_select', {
-        mode,
-        item_type: itemType,
-        ...data,
-      })
       navigate(path)
       onOpenChange(false)
       setQuery('')
@@ -790,10 +771,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
       if (isSwitching || isClusterLoading || clusterName === currentCluster) {
         return
       }
-      trackDesktopEvent('global_search_select', {
-        mode,
-        item_type: 'cluster',
-      })
       setCurrentCluster(clusterName)
       onOpenChange(false)
       setQuery('')
@@ -923,10 +900,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
                       onSelect={() =>
                         handleSelect(
                           item.url,
-                          'navigation',
-                          {
-                            entry_id: item.id,
-                          },
                           {
                             id: `navigation:${item.id}`,
                             type: 'navigation',
@@ -997,13 +970,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
                       onSelect={() =>
                         handleSelect(
                           entry.path,
-                          entry.type,
-                          {
-                            selection_source: 'history',
-                            ...(entry.type === 'resource' && entry.resourceType
-                              ? { resource_type: entry.resourceType }
-                              : {}),
-                          },
                           {
                             ...entry,
                           }
@@ -1040,11 +1006,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
                     key={actionOption.id}
                     value={`${actionOption.label} theme toggle mode`}
                     onSelect={() => {
-                      trackDesktopEvent('global_search_select', {
-                        mode,
-                        item_type: 'action',
-                        action_id: actionOption.id,
-                      })
                       actionOption.onSelect()
                       if (actionOption.closeOnSelect !== false) {
                         onOpenChange(false)
@@ -1144,10 +1105,6 @@ export function GlobalSearch({ open, mode, onOpenChange }: GlobalSearchProps) {
                       onSelect={() =>
                         handleSelect(
                           path,
-                          'resource',
-                          {
-                            resource_type: result.resourceType,
-                          },
                           {
                             id: `resource:${path}`,
                             type: 'resource',

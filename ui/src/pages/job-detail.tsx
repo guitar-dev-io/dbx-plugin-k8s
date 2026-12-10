@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { trackResourceAction } from '@/lib/analytics'
 import { updateResource, useResource, useResources } from '@/lib/api'
 import { aggregateContainerResources, getOwnerInfo } from '@/lib/k8s'
 import {
@@ -28,7 +27,7 @@ import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
 import { LabelsAnno } from '@/components/lables-anno'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { LogViewer } from '@/components/log-viewer'
 import { OpenPodTerminalButton } from '@/components/open-pod-terminal-button'
 import { PodMonitoring } from '@/components/pod-monitoring'
@@ -165,7 +164,6 @@ export function JobDetail(props: { namespace: string; name: string }) {
   const jobStatus = useMemo(() => getJobStatusBadge(job), [job])
 
   const handleManualRefresh = async () => {
-    trackResourceAction('jobs', 'refresh')
     setRefreshKey((prev) => prev + 1)
     await Promise.all([refetchJob(), refetchPods()])
   }
@@ -174,16 +172,10 @@ export function JobDetail(props: { namespace: string; name: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('jobs', name, namespace, content)
-      trackResourceAction('jobs', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       await refetchJob()
       return true
     } catch (error) {
-      trackResourceAction('jobs', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -562,7 +554,7 @@ export function JobDetail(props: { namespace: string; name: string }) {
             value: 'history',
             label: t('detail.tabs.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType="jobs"
                 name={name}
                 namespace={namespace}

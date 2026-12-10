@@ -57,9 +57,6 @@ vi.mock('@/lib/api', () => ({
   useClusterList,
 }))
 
-vi.mock('@/lib/analytics', () => ({
-  trackDesktopEvent: vi.fn(),
-}))
 
 vi.mock('@/lib/cluster-query', () => ({
   invalidateClusterQueries,

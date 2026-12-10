@@ -15,6 +15,7 @@ import {
   listLiveForwards,
   loadSavedForwards,
   removeForwards,
+  setForwardAutoStart,
   startForward,
   stopForward,
   type ForwardResource,
@@ -24,6 +25,7 @@ import {
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableBody,
@@ -64,8 +66,15 @@ function stateOf(live?: LiveForward): Row['state'] {
 export function buildRows(saved: SavedForward[], live: LiveForward[]): Row[] {
   const bySession = new Map(live.map((l) => [l.sessionId, l]))
   const used = new Set<string>()
+  // After DBX restarts, auto-started forwards have new session ids, so fall back
+  // to the same target on the same local port (then the same target at all).
+  const sameTarget = (s: SavedForward, l: LiveForward) =>
+    !used.has(l.sessionId) && l.resource === s.resource && l.namespace === s.namespace && l.name === s.name
   const rows: Row[] = saved.map((s) => {
-    const l = s.sessionId ? bySession.get(s.sessionId) : undefined
+    const l =
+      (s.sessionId ? bySession.get(s.sessionId) : undefined) ??
+      live.find((x) => sameTarget(s, x) && x.ports?.some((p) => p.Local === s.local)) ??
+      live.find((x) => sameTarget(s, x))
     if (l) used.add(l.sessionId)
     return {
       id: s.id,
@@ -252,6 +261,7 @@ export function PortForwardsPage() {
                 <TableHead>Namespace</TableHead>
                 <TableHead>Kind</TableHead>
                 <TableHead>Ports</TableHead>
+                <TableHead className="w-24">Auto-start</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -290,6 +300,15 @@ export function PortForwardsPage() {
                         </div>
                       )}
                     </TableCell>
+                    <TableCell>
+                      <Switch
+                        aria-label={`Auto-start ${row.name}`}
+                        title="Start this forward automatically when the cluster connects"
+                        checked={!!row.saved?.autoStart}
+                        disabled={!row.saved || busy === row.id}
+                        onCheckedChange={(value) => void run(row.id, () => setForwardAutoStart(row.saved!.id, value))}
+                      />
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-0.5">
                         {running && url && (
@@ -324,7 +343,7 @@ export function PortForwardsPage() {
               })}
               {shown.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                     Nothing here.
                   </TableCell>
                 </TableRow>

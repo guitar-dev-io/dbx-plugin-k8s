@@ -3,7 +3,6 @@ import { IconClipboardText } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 
 import { ResourceType } from '@/types/api'
-import { trackResourceAction } from '@/lib/analytics'
 import { useDescribe } from '@/lib/api'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 
@@ -31,7 +30,6 @@ export function DescribeDialog({
       return
     }
 
-    trackResourceAction(resourceType, 'describe_open')
   }, [isDescribeOpen, resourceType])
 
   return (

@@ -1,8 +1,6 @@
 import { createContext, ReactNode, useContext, useMemo, useState } from 'react'
 import type { Container, Pod } from 'kubernetes-types/core/v1'
 
-import { trackEvent } from '@/lib/analytics'
-import { getCurrentAnalyticsPageKey } from '@/lib/analytics-route'
 import { ClusterContext } from './cluster-context'
 
 export type TerminalSessionType = 'node' | 'pod' | 'kubectl'
@@ -64,7 +62,6 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
 
   const openSession = (spec: TerminalSessionSpec) => {
     const session = createTerminalSession(spec, currentCluster)
-    const alreadyExists = sessions.some((item) => item.id === session.id)
 
     setSessions((current) => {
       const existing = current.find((item) => item.id === session.id)
@@ -75,23 +72,6 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
     })
     setActiveSessionId(session.id)
     setIsMinimized(false)
-
-    if (!alreadyExists) {
-      const eventProperties = {
-        runtime: 'desktop',
-        entry: spec.entry ?? 'resource',
-        page: getCurrentAnalyticsPageKey(),
-        type: session.type,
-        ...(spec.source ? { source: spec.source } : {}),
-      }
-
-      trackEvent(
-        session.type === 'kubectl'
-          ? 'kubectl_terminal_open'
-          : 'resource_terminal_open',
-        eventProperties
-      )
-    }
 
     return session.id
   }

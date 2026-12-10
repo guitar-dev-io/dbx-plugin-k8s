@@ -8,7 +8,6 @@ import { NodeDetail } from './node-detail'
 const mockUseResource = vi.fn()
 const mockUseResources = vi.fn()
 const mockOpenSession = vi.fn()
-const mockUseFeature = vi.fn()
 
 const node: Node = {
   metadata: {
@@ -59,10 +58,6 @@ vi.mock('@/contexts/terminal-context', () => ({
   useTerminal: () => ({
     openSession: mockOpenSession,
   }),
-}))
-
-vi.mock('@/hooks/use-license', () => ({
-  useFeature: (feature: string) => mockUseFeature(feature),
 }))
 
 vi.mock('@/components/refresh-button', () => ({
@@ -128,7 +123,6 @@ describe('NodeDetail terminal action', () => {
     mockUseResource.mockReset()
     mockUseResources.mockReset()
     mockOpenSession.mockReset()
-    mockUseFeature.mockReset()
 
     mockUseResource.mockReturnValue({
       data: node,
@@ -142,7 +136,6 @@ describe('NodeDetail terminal action', () => {
       isLoading: false,
       refetch: vi.fn(),
     })
-    mockUseFeature.mockReturnValue(true)
   })
 
   it('opens the current node terminal from the detail header', async () => {
@@ -155,7 +148,6 @@ describe('NodeDetail terminal action', () => {
 
     await user.click(button)
 
-    expect(mockUseFeature).toHaveBeenCalledWith('terminal.node')
     expect(mockOpenSession).toHaveBeenCalledWith({
       type: 'node',
       nodeName: 'worker-1',
@@ -163,19 +155,5 @@ describe('NodeDetail terminal action', () => {
       source: 'node/worker-1',
       entry: 'resource-action',
     })
-  })
-
-  it('disables the terminal action when the feature is unavailable', async () => {
-    const user = userEvent.setup()
-    mockUseFeature.mockReturnValue(false)
-
-    render(<NodeDetail name="worker-1" />)
-
-    const button = screen.getByRole('button', { name: 'Open terminal' })
-    expect(button).toBeDisabled()
-
-    await user.click(button)
-
-    expect(mockOpenSession).not.toHaveBeenCalled()
   })
 })

@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { trackResourceAction } from '@/lib/analytics'
 import {
   createResource,
   updateResource,
@@ -37,7 +36,7 @@ import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
 import { LabelsAnno } from '@/components/lables-anno'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { RefreshButton } from '@/components/refresh-button'
 import { RelatedResourcesTable } from '@/components/related-resource-table'
 import { ResourceDeleteConfirmationDialog } from '@/components/resource-delete-confirmation-dialog'
@@ -273,7 +272,6 @@ export function CronJobDetail(props: { namespace: string; name: string }) {
   )
 
   const handleManualRefresh = async () => {
-    trackResourceAction('cronjobs', 'refresh')
     setRefreshKey((prev) => prev + 1)
     await Promise.all([refetchCronJob(), refetchJobs()])
   }
@@ -282,16 +280,10 @@ export function CronJobDetail(props: { namespace: string; name: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('cronjobs', name, namespace, content)
-      trackResourceAction('cronjobs', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       await refetchCronJob()
       return true
     } catch (error) {
-      trackResourceAction('cronjobs', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -309,15 +301,11 @@ export function CronJobDetail(props: { namespace: string; name: string }) {
       return
     }
 
-    const action = cronjob.spec?.suspend ? 'resume' : 'suspend'
     setIsTogglingSuspend(true)
     try {
       const updatedCronJob = JSON.parse(JSON.stringify(cronjob)) as CronJob
       updatedCronJob.spec!.suspend = !(cronjob.spec?.suspend ?? false)
       await updateResource('cronjobs', name, namespace, updatedCronJob)
-      trackResourceAction('cronjobs', action, {
-        result: 'success',
-      })
       toast.success(
         t(
           updatedCronJob.spec?.suspend
@@ -327,9 +315,6 @@ export function CronJobDetail(props: { namespace: string; name: string }) {
       )
       await Promise.all([refetchCronJob(), refetchJobs()])
     } catch (error) {
-      trackResourceAction('cronjobs', action, {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
     } finally {
       setIsTogglingSuspend(false)
@@ -379,15 +364,9 @@ export function CronJobDetail(props: { namespace: string; name: string }) {
       }
 
       await createResource('jobs', namespace, manualJob)
-      trackResourceAction('cronjobs', 'run_now', {
-        result: 'success',
-      })
       toast.success(t('cronjobs.jobCreated'))
       await refetchJobs()
     } catch (error) {
-      trackResourceAction('cronjobs', 'run_now', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
     } finally {
       setIsRunningNow(false)
@@ -826,7 +805,7 @@ export function CronJobDetail(props: { namespace: string; name: string }) {
             value: 'history',
             label: t('common.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType="cronjobs"
                 name={name}
                 namespace={namespace}

@@ -222,6 +222,8 @@ type Manager struct {
 	closedDownloads map[string]time.Time
 	ctx             context.Context
 	cancel          context.CancelFunc
+	// openForward overrides m.forward; tests use it to avoid a real cluster.
+	openForward forwardOpener
 }
 
 func New() *Manager {

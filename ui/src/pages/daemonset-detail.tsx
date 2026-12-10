@@ -6,7 +6,6 @@ import { Container } from 'kubernetes-types/core/v1'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { trackResourceAction } from '@/lib/analytics'
 import { updateResource, useResource, useResourcesWatch } from '@/lib/api'
 import {
   buildDaemonSetOverviewViewModel,
@@ -28,7 +27,7 @@ import { DaemonSetOverviewInfoCard } from '@/components/daemonset-overview-info-
 import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { LogViewer } from '@/components/log-viewer'
 import { OpenPodTerminalButton } from '@/components/open-pod-terminal-button'
 import { PodMonitoring } from '@/components/pod-monitoring'
@@ -86,7 +85,6 @@ export function DaemonSetDetail(props: { namespace: string; name: string }) {
   }, [daemonset, refreshInterval])
 
   const handleRefresh = () => {
-    trackResourceAction('daemonsets', 'refresh')
     setRefreshKey((prev) => prev + 1)
     refetchDaemonSet()
   }
@@ -115,18 +113,12 @@ export function DaemonSetDetail(props: { namespace: string; name: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('daemonsets', name, namespace, content)
-      trackResourceAction('daemonsets', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       setRefreshInterval(1000) // Set a short refresh interval to see changes
       await refetchDaemonSet()
       return true
     } catch (error) {
       console.error('Failed to save YAML:', error)
-      trackResourceAction('daemonsets', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -158,9 +150,6 @@ export function DaemonSetDetail(props: { namespace: string; name: string }) {
       ] = new Date().toISOString()
 
       await updateResource('daemonsets', name, namespace, updatedDaemonSet)
-      trackResourceAction('daemonsets', 'restart', {
-        result: 'success',
-      })
       toast.success(
         t('detail.status.restartInitiated', { resource: 'DaemonSet' })
       )
@@ -168,9 +157,6 @@ export function DaemonSetDetail(props: { namespace: string; name: string }) {
       setRefreshInterval(1000)
     } catch (error) {
       console.error('Failed to restart daemonset:', error)
-      trackResourceAction('daemonsets', 'restart', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
     }
   }
@@ -210,18 +196,10 @@ export function DaemonSetDetail(props: { namespace: string; name: string }) {
       }
 
       await updateResource('daemonsets', name, namespace, updatedDaemonSet)
-      trackResourceAction('daemonsets', 'container_update', {
-        result: 'success',
-        container_kind: init ? 'init' : 'app',
-      })
       toast.success(t('detail.status.containerUpdated'))
       setRefreshInterval(1000) // Set a short refresh interval to see changes
     } catch (error) {
       console.error('Failed to update container:', error)
-      trackResourceAction('daemonsets', 'container_update', {
-        result: 'error',
-        container_kind: init ? 'init' : 'app',
-      })
       toast.error(translateError(error, t))
     }
   }
@@ -540,7 +518,7 @@ export function DaemonSetDetail(props: { namespace: string; name: string }) {
             value: 'history',
             label: t('common.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType="daemonsets"
                 name={name}
                 namespace={namespace}

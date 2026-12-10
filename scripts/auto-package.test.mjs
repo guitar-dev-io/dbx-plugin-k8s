@@ -23,6 +23,12 @@ function fixture() {
     path.join(root, 'backend', 'internal', 'kube', 'client.go'),
     'cfg.UserAgent = "dbx-plugin-k8s/0.1.1"\n'
   )
+  for (const readme of ['README.md', 'README.en.md']) {
+    writeFileSync(
+      path.join(root, readme),
+      '[![Version](https://img.shields.io/badge/Version-0.1.1-2ea44f)](./manifest.json)\nVersion <code>0.1.1</code>, DBX <code>>=0.6.59</code>\n'
+    )
+  }
   return root
 }
 
@@ -81,6 +87,8 @@ test('reports cached packages as up-to-date and rejects any version drift', () =
       ['manifest.json', JSON.stringify({ id: 'io.dbx.k8s', version: '0.1.10' }, null, 2) + '\n', /manifest\.json/],
       ['backend/main.go', 'dbx.Metadata{Version: "0.1.10"}\n', /backend\/main\.go reports 0\.1\.10/],
       ['backend/internal/kube/client.go', 'cfg.UserAgent = "dbx-plugin-k8s/0.1.10"\n', /client\.go reports 0\.1\.10/],
+      ['README.md', '[![Version](https://img.shields.io/badge/Version-0.1.10-2ea44f)](./manifest.json)\n<code>0.1.1</code>\n', /README\.md reports 0\.1\.10/],
+      ['README.en.md', '[![Version](https://img.shields.io/badge/Version-0.1.1-2ea44f)](./manifest.json)\n<code>0.1.10</code>\n', /README\.en\.md reports 0\.1\.10/],
     ]) {
       const driftRoot = fixture()
       try {
@@ -111,6 +119,9 @@ test('reports synchronized bumps as stale and skips occupied package versions', 
     writeFileSync(path.join(root, 'backend', 'main.go'), 'dbx.Metadata{Version: "0.1.2"}\n')
     writeFileSync(path.join(root, 'backend', 'internal', 'kube', 'client.go'), 'cfg.UserAgent = "dbx-plugin-k8s/0.1.2"\n')
     writeFileSync(path.join(root, 'manifest.json'), JSON.stringify({ id: 'io.dbx.k8s', version: '0.1.2' }, null, 2) + '\n')
+    for (const readme of ['README.md', 'README.en.md']) {
+      writeFileSync(path.join(root, readme), 'Version-0.1.2-2ea44f\n<code>0.1.2</code>\n')
+    }
     const bumped = run(root)
     assert.equal(bumped.status, 'stale')
     assert.equal(bumped.version, '0.1.2')

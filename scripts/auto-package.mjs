@@ -31,7 +31,12 @@ const IGNORED_DIRS = new Set(['node_modules', 'dist', '.dbx-dev', '.git', 'tmp',
 const VERSION_SYNC = [
   {file: 'manifest.json', jsonField: 'version'},
   {file: 'backend/main.go', regex: /Version: "\d+\.\d+\.\d+"/, rewrite: version => `Version: "${version}"`},
-  {file: 'backend/internal/kube/client.go', regex: /dbx-plugin-k8s\/\d+\.\d+\.\d+/, rewrite: version => `dbx-plugin-k8s/${version}`},
+  {file: 'backend/internal/kube/client.go', regex: /dbx-plugin-k8s\/\d+\.\d+\.\d+/, rewrite: version => `dbx-plugin-k8s/${version}`},  // The READMEs repeat it too (badge and prose). They are not part of the
+  // fingerprint, but a drifting number there misleads people about what to install.
+  ...['README.md', 'README.en.md'].flatMap(file => [
+    {file, regex: /Version-\d+\.\d+\.\d+-2ea44f/, rewrite: version => `Version-${version}-2ea44f`},
+    {file, regex: /<code>\d+\.\d+\.\d+<\/code>/, rewrite: version => `<code>${version}</code>`},
+  ]),
 ]
 
 // Everything that can change the packaged bytes.

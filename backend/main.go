@@ -87,6 +87,7 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 		p.connections.Put(id, c)
 		p.connections.SetValues(id, connectValues)
 		i.ConnectionID = id
+		p.autoStartForwards(id, c)
 		return i, nil
 	case "kube/contexts":
 		id := connection.ID(v)

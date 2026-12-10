@@ -11,7 +11,6 @@ import { Container } from 'kubernetes-types/core/v1'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { trackResourceAction } from '@/lib/analytics'
 import { updateResource, useResource, useResourcesWatch } from '@/lib/api'
 import {
   buildStatefulSetOverviewViewModel,
@@ -34,7 +33,7 @@ import { ContainerTable } from '@/components/container-table'
 import { DescribeDialog } from '@/components/describe-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { EventTable } from '@/components/event-table'
-import { ProResourceHistoryTable } from '@/components/license/pro-resource-history-table'
+import { ResourceHistoryTable } from '@/components/resource-history-table'
 import { LogViewer } from '@/components/log-viewer'
 import { OpenPodTerminalButton } from '@/components/open-pod-terminal-button'
 import { PodMonitoring } from '@/components/pod-monitoring'
@@ -121,7 +120,6 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
   }, [statefulset, refreshInterval, name])
 
   const handleRefresh = () => {
-    trackResourceAction('statefulsets', 'refresh')
     setRefreshKey((prev) => prev + 1)
     refetchStatefulSet()
   }
@@ -130,17 +128,11 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
     setIsSavingYaml(true)
     try {
       await updateResource('statefulsets', name, namespace, content)
-      trackResourceAction('statefulsets', 'yaml_save', {
-        result: 'success',
-      })
       toast.success(t('detail.status.yamlSaved'))
       setRefreshInterval(1000)
       return true
     } catch (error) {
       console.error('Failed to save YAML:', error)
-      trackResourceAction('statefulsets', 'yaml_save', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
       return false
     } finally {
@@ -169,19 +161,11 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
       updatedStatefulSet.spec.replicas = scaleReplicas
 
       await updateResource('statefulsets', name, namespace, updatedStatefulSet)
-      trackResourceAction('statefulsets', 'scale', {
-        result: 'success',
-        scaled_up: scaleReplicas > (statefulset.spec?.replicas || 0),
-      })
       toast.success(`StatefulSet scaled to ${scaleReplicas} replicas`)
       setIsScalePopoverOpen(false)
       setRefreshInterval(1000)
     } catch (error) {
       console.error('Failed to scale statefulset:', error)
-      trackResourceAction('statefulsets', 'scale', {
-        result: 'error',
-        scaled_up: scaleReplicas > (statefulset.spec?.replicas || 0),
-      })
       toast.error(translateError(error, t))
     }
   }
@@ -214,9 +198,6 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
       ] = new Date().toISOString()
 
       await updateResource('statefulsets', name, namespace, updatedStatefulSet)
-      trackResourceAction('statefulsets', 'restart', {
-        result: 'success',
-      })
       toast.success(
         t('detail.status.restartInitiated', { resource: 'StatefulSet' })
       )
@@ -224,9 +205,6 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
       setRefreshInterval(1000)
     } catch (error) {
       console.error('Failed to restart statefulset:', error)
-      trackResourceAction('statefulsets', 'restart', {
-        result: 'error',
-      })
       toast.error(translateError(error, t))
     }
   }
@@ -263,18 +241,10 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
         }
       }
       await updateResource('statefulsets', name, namespace, updatedStatefulSet)
-      trackResourceAction('statefulsets', 'container_update', {
-        result: 'success',
-        container_kind: init ? 'init' : 'app',
-      })
       toast.success(t('detail.status.containerUpdated'))
       setRefreshInterval(1000)
     } catch (error) {
       console.error('Failed to update container:', error)
-      trackResourceAction('statefulsets', 'container_update', {
-        result: 'error',
-        container_kind: init ? 'init' : 'app',
-      })
       toast.error(translateError(error, t))
     }
   }
@@ -640,7 +610,7 @@ export function StatefulSetDetail(props: { namespace: string; name: string }) {
             value: 'history',
             label: t('common.history'),
             content: (
-              <ProResourceHistoryTable
+              <ResourceHistoryTable
                 resourceType="statefulsets"
                 name={name}
                 namespace={namespace}
