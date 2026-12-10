@@ -282,18 +282,8 @@ export function validateLocale(
 export function checkDirectory(
   dir,
   {
-    locales = [
-      'az',
-      'en',
-      'es',
-      'it',
-      'ja',
-      'ko',
-      'pt-BR',
-      'tr',
-      'zh-CN',
-      'zh-TW',
-    ],
+    // This build ships English only.
+    locales = ['en'],
   } = {}
 ) {
   const results = []

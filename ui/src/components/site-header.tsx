@@ -19,6 +19,7 @@ import {
 
 import { DynamicBreadcrumb } from "./dynamic-breadcrumb";
 import { ModeToggle } from "./mode-toggle";
+import { PortForwardsBadge } from "./port-forwards-badge";
 import { Search } from "./search";
 
 const dialogModules = import.meta.glob(["./create-resource-dialog.tsx"]);
@@ -100,6 +101,7 @@ export function SiteHeader() {
                 <TerminalSquare className="h-5 w-5" />
               </button>
             )}
+            <PortForwardsBadge />
             {canUseDBXAI && (
               <button
                 type="button"

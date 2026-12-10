@@ -1,3 +1,4 @@
+import { QuickPortForward } from '@/components/quick-row-actions'
 import { useCallback, useMemo, useState } from 'react'
 import { useTerminal } from '@/contexts/terminal-context'
 import { useQueryClient } from '@tanstack/react-query'
@@ -187,6 +188,12 @@ export function DeploymentListPage() {
         header: t('common.created'),
         meta: { filterLabel: (value) => formatTimestampWithRelative(value) },
         cell: ({ getValue }) => formatTimestampWithRelative(getValue()),
+      }),
+      columnHelper.display({
+        id: 'quick-actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => <QuickPortForward resource="deployments" object={row.original} />,
       }),
     ],
     [columnHelper, t]

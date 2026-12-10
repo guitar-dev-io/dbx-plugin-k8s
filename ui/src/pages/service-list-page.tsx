@@ -1,3 +1,4 @@
+import { QuickPortForward } from '@/components/quick-row-actions'
 import { useCallback, useMemo, useState } from 'react'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Service } from 'kubernetes-types/core/v1'
@@ -252,6 +253,12 @@ export function ServiceListPage() {
             </span>
           )
         },
+      }),
+      serviceColumnHelper.display({
+        id: 'quick-actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => <QuickPortForward resource="services" object={row.original} />,
       }),
     ],
     [t]

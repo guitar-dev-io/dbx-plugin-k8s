@@ -323,6 +323,7 @@ export function PodDetail(props: { namespace: string; name: string }) {
             resource="pods"
             namespace={namespace}
             name={name}
+            object={pod}
           />
           <OpenPodTerminalButton
             namespace={namespace}

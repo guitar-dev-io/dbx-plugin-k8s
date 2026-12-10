@@ -207,9 +207,14 @@ describe('SidebarConfigProvider', () => {
   it('toggles default item pinning and visibility', async () => {
     await renderProvider()
 
+    // Pods starts in Quick Access by default.
+    expect(screen.getByTestId('pinned-items')).toHaveTextContent(
+      workloadsPodsItemId
+    )
+
     fireEvent.click(screen.getByRole('button', { name: 'toggle default pin' }))
     await waitFor(() =>
-      expect(screen.getByTestId('pinned-items')).toHaveTextContent(
+      expect(screen.getByTestId('pinned-items')).not.toHaveTextContent(
         workloadsPodsItemId
       )
     )
@@ -229,7 +234,9 @@ describe('SidebarConfigProvider', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('pinned-items')).toBeEmptyDOMElement()
+      expect(screen.getByTestId('pinned-items')).toHaveTextContent(
+        workloadsPodsItemId
+      )
       expect(screen.getByTestId('hidden-items')).toBeEmptyDOMElement()
     })
   })

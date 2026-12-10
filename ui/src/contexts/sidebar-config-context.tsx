@@ -10,6 +10,8 @@ import * as React from 'react'
 import {
   Icon,
   IconArrowsHorizontal,
+  IconArrowsLeftRight,
+  IconLayoutDashboard,
   IconBell,
   IconBox,
   IconBoxMultiple,
@@ -71,6 +73,8 @@ const iconMap = {
   IconCode,
   IconArrowsHorizontal,
   IconStar,
+  IconArrowsLeftRight,
+  IconLayoutDashboard,
 }
 
 const getIconName = (iconComponent: React.ComponentType): string => {
@@ -122,6 +126,7 @@ interface SidebarConfigProviderProps {
 
 const defaultMenus: DefaultMenus = {
   'sidebar.groups.cluster': [
+    { titleKey: 'nav.overview', url: '/', icon: IconLayoutDashboard },
     { titleKey: 'nav.nodes', url: '/nodes', icon: IconServer2 },
     {
       titleKey: 'nav.namespaces',
@@ -132,6 +137,7 @@ const defaultMenus: DefaultMenus = {
     { titleKey: 'nav.favorites', url: '/favorites', icon: IconStar },
   ],
   'sidebar.groups.workloads': [
+    { titleKey: 'nav.pods', url: '/pods', icon: IconBox },
     { titleKey: 'nav.deployments', url: '/deployments', icon: IconRocket },
     {
       titleKey: 'nav.statefulsets',
@@ -143,7 +149,6 @@ const defaultMenus: DefaultMenus = {
       url: '/daemonsets',
       icon: IconTopologyBus,
     },
-    { titleKey: 'nav.pods', url: '/pods', icon: IconBox },
     { titleKey: 'nav.jobs', url: '/jobs', icon: IconPlayerPlay },
     { titleKey: 'nav.cronjobs', url: '/cronjobs', icon: IconClockHour4 },
     {
@@ -153,6 +158,7 @@ const defaultMenus: DefaultMenus = {
     },
   ],
   'sidebar.groups.network': [
+    { titleKey: 'nav.portForwards', url: '/port-forwards', icon: IconArrowsLeftRight },
     { titleKey: 'nav.services', url: '/services', icon: IconNetwork },
     { titleKey: 'nav.ingresses', url: '/ingresses', icon: IconRouter },
     {
@@ -206,9 +212,16 @@ const defaultMenus: DefaultMenus = {
   ],
 }
 
-const CURRENT_CONFIG_VERSION = 4
+const CURRENT_CONFIG_VERSION = 5
 const sidebarStorageKey = () => `dbx:kite:${(window as unknown as {dbxPlugin?: {context?: {connectionId?: string}}}).dbxPlugin?.context?.connectionId || 'unbound'}:sidebar-config`
+// Items shown under Quick Access for new and migrated setups.
+const DEFAULT_PINNED_ITEM_IDS = [
+  'sidebar-groups-workloads--pods',
+  'sidebar-groups-network--port-forwards',
+]
 const DEFAULT_COLLAPSED_GROUP_IDS = new Set([
+  'sidebar-groups-config',
+  'sidebar-groups-storage',
   'sidebar-groups-security',
   'sidebar-groups-extension',
 ])
@@ -264,7 +277,7 @@ const defaultConfigs = (): SidebarConfig => {
     version: CURRENT_CONFIG_VERSION,
     groups,
     hiddenItems: [],
-    pinnedItems: [],
+    pinnedItems: [...DEFAULT_PINNED_ITEM_IDS],
     groupOrder: groups.map((g) => g.id),
     lastUpdated: Date.now(),
   }
@@ -343,7 +356,10 @@ const migrateSidebarConfig = (config: SidebarConfig): SidebarConfig => {
     version: CURRENT_CONFIG_VERSION,
     groups: mergedGroups,
     hiddenItems: remapItemIds(config.hiddenItems),
-    pinnedItems: remapItemIds(config.pinnedItems),
+    pinnedItems: (() => {
+      const pinned = remapItemIds(config.pinnedItems)
+      return pinned.length ? pinned : [...DEFAULT_PINNED_ITEM_IDS]
+    })(),
     groupOrder: mergedGroups.map((group) => group.id),
     lastUpdated: Date.now(),
   }

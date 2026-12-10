@@ -407,6 +407,7 @@ export function DeploymentDetail(props: { namespace: string; name: string }) {
             resource="deployments"
             namespace={namespace}
             name={name}
+            object={deployment}
           />
           <OpenPodTerminalButton
             namespace={namespace}

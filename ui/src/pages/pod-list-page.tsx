@@ -1,3 +1,4 @@
+import { PodQuickActions } from '@/components/quick-row-actions'
 import { useCallback, useMemo, useState } from 'react'
 import { useTerminal } from '@/contexts/terminal-context'
 import { createColumnHelper } from '@tanstack/react-table'
@@ -213,6 +214,12 @@ export function PodListPage() {
             </span>
           )
         },
+      }),
+      columnHelper.display({
+        id: 'quick-actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => <PodQuickActions pod={row.original} />,
       }),
     ],
     [columnHelper, t]

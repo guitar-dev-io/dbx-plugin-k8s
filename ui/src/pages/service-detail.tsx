@@ -504,7 +504,7 @@ export function ServiceDetail(props: { name: string; namespace?: string }) {
             namespace={namespace}
             name={name}
           />
-          <DBXPortForwardButton resource="services" namespace={namespace || 'default'} name={name} />
+          <DBXPortForwardButton resource="services" namespace={namespace || 'default'} name={name} object={data} />
           <Button
             variant="destructive"
             size="sm"

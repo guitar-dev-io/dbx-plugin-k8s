@@ -11,7 +11,7 @@ function assetPath(url) {
   return absolute
 }
 const startupLabels = {}
-for (const locale of ['az', 'en', 'es', 'it', 'ja', 'ko', 'pt-BR', 'tr', 'zh-CN', 'zh-TW']) {
+for (const locale of ['en']) { // English-only build
   const resource = JSON.parse(await readFile(resolve(root, '../src/i18n/locales', locale + '.json'), 'utf8'))
   startupLabels[locale.toLowerCase()] = { loading: resource.common.loading, error: resource.common.error }
 }

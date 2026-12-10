@@ -2,61 +2,104 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { PortForwardsPage } from './port-forwards'
+import { declaredPorts, type SavedForward } from '@/lib/port-forward'
+import { buildRows, PortForwardsPage } from './port-forwards'
 
-function installBridge(invoke: ReturnType<typeof vi.fn>) {
+const saved = (over: Partial<SavedForward> = {}): SavedForward => ({
+  id: 'services/default/web:80',
+  resource: 'services',
+  namespace: 'default',
+  name: 'web',
+  remote: 80,
+  local: 8081,
+  sessionId: 's1',
+  createdAt: '2026-12-10T00:00:00Z',
+  ...over,
+})
+
+function installBridge(invoke: (method: string, params: Record<string, unknown>) => Promise<unknown>) {
   ;(globalThis as unknown as { dbxPlugin?: unknown }).dbxPlugin = {
-    invoke,
+    invoke: vi.fn(invoke),
     context: { connectionId: 'c1' },
   }
 }
 
-describe('PortForwardsPage', () => {
-  afterEach(() => {
-    delete (globalThis as unknown as { dbxPlugin?: unknown }).dbxPlugin
-  })
+afterEach(() => {
+  delete (globalThis as unknown as { dbxPlugin?: unknown }).dbxPlugin
+})
 
-  it('lists running forwards and stops one', async () => {
-    const forwards = [
-      {
-        sessionId: 's1',
-        ready: true,
-        ports: [{ Local: 54321, Remote: 8080 }],
-        resource: 'services',
-        namespace: 'default',
-        name: 'web',
-        pod: 'web-abc',
-        startedAt: new Date().toISOString(),
-      },
+describe('declaredPorts', () => {
+  it('reads TCP service ports', () => {
+    expect(
+      declaredPorts('services', { spec: { ports: [{ port: 80, name: 'http' }, { port: 53, protocol: 'UDP' }] } })
+    ).toEqual([{ port: 80, name: 'http' }])
+  })
+  it('reads container ports for pods and deployments without duplicates', () => {
+    const containers = [
+      { ports: [{ containerPort: 27017 }] },
+      { ports: [{ containerPort: 27017 }, { containerPort: 9216, name: 'metrics' }] },
     ]
-    const invoke = vi.fn(async (method: string) => {
-      if (method === 'port-forward/list') return forwards
-      if (method === 'port-forward/close') {
-        forwards.length = 0
-        return { closed: true }
+    expect(declaredPorts('pods', { spec: { containers } }).map((p) => p.port)).toEqual([27017, 9216])
+    expect(declaredPorts('deployments', { spec: { template: { spec: { containers } } } }).map((p) => p.port)).toEqual([
+      27017, 9216,
+    ])
+  })
+  it('returns nothing when no ports are declared', () => {
+    expect(declaredPorts('pods', { spec: { containers: [{}] } })).toEqual([])
+  })
+})
+
+describe('buildRows', () => {
+  it('marks remembered forwards without a live session as stopped', () => {
+    const rows = buildRows([saved()], [])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].state).toBe('stopped')
+    expect(rows[0].local).toBe(8081)
+  })
+  it('joins live sessions by id and keeps unknown live ones', () => {
+    const rows = buildRows(
+      [saved()],
+      [
+        { sessionId: 's1', ready: true, ports: [{ Local: 8081, Remote: 8080 }] },
+        { sessionId: 's2', ready: true, resource: 'pods', namespace: 'db', name: 'mongo-0', ports: [{ Local: 27017, Remote: 27017 }] },
+      ]
+    )
+    expect(rows.map((r) => [r.name, r.state])).toEqual([
+      ['web', 'active'],
+      ['mongo-0', 'active'],
+    ])
+    expect(rows[0].remote).toBe(80)
+  })
+})
+
+describe('PortForwardsPage', () => {
+  it('shows a stopped forward and restarts it with play', async () => {
+    let store = JSON.stringify([saved({ sessionId: 'old' })])
+    const live: Array<Record<string, unknown>> = []
+    installBridge(async (method, params) => {
+      if (method === 'ui/preferences-get') return { values: { portForwards: store } }
+      if (method === 'ui/preferences-set') {
+        store = String(params.value)
+        return { values: {} }
+      }
+      if (method === 'port-forward/list') return live
+      if (method === 'port-forward/open') {
+        const session = { sessionId: 'new', ready: true, ports: [{ Local: 8081, Remote: 8080 }] }
+        live.push(session)
+        return session
       }
       return {}
     })
-    installBridge(invoke)
     render(
       <MemoryRouter>
         <PortForwardsPage />
       </MemoryRouter>
     )
-    expect(await screen.findByText('services/web')).toBeInTheDocument()
-    expect(screen.getByText('127.0.0.1:54321 → 8080')).toBeInTheDocument()
-    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(await screen.findByText('web')).toBeInTheDocument()
+    expect(screen.getByText('Stopped 1')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /^Stop$/ }))
-    await waitFor(() =>
-      expect(
-        invoke.mock.calls.some(
-          ([method, params]) =>
-            method === 'port-forward/close' &&
-            (params as { sessionId?: string }).sessionId === 's1'
-        )
-      ).toBe(true)
-    )
-    expect(await screen.findByText('No port forwards running')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(screen.getByText('Active 1')).toBeInTheDocument())
+    expect(JSON.parse(store)[0].sessionId).toBe('new')
   })
 })

@@ -1,9 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
-import { IconCopy, IconPlayerStop, IconPlugConnected } from '@tabler/icons-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  IconArrowsLeftRight,
+  IconCopy,
+  IconPlayerPlay,
+  IconPlayerStop,
+  IconTrash,
+} from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { getDBXTransport } from '@/lib/dbx-transport'
+import {
+  FORWARDS_CHANGED,
+  forwardUrl,
+  listLiveForwards,
+  loadSavedForwards,
+  removeForwards,
+  startForward,
+  stopForward,
+  type ForwardResource,
+  type LiveForward,
+  type SavedForward,
+} from '@/lib/port-forward'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,96 +32,155 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { RefreshButton } from '@/components/refresh-button'
 
-export type PortForward = {
-  sessionId: string
-  ready?: boolean
-  closed?: boolean
-  error?: string
-  ports?: Array<{ Local: number; Remote: number }>
-  resource?: string
-  namespace?: string
-  name?: string
-  pod?: string
-  startedAt?: string
+export type PortForward = LiveForward
+
+type Row = {
+  id: string
+  saved?: SavedForward
+  live?: LiveForward
+  resource: string
+  namespace: string
+  name: string
+  local?: number
+  remote?: number
+  state: 'active' | 'connecting' | 'stopped' | 'error'
 }
+
+type Filter = 'all' | 'active' | 'stopped'
 
 const POLL_MS = 3000
+const KIND: Record<string, string> = { pods: 'Pod', services: 'Service', deployments: 'Deployment' }
 
-function statusOf(forward: PortForward) {
-  if (forward.error) return { label: 'Error', variant: 'destructive' as const }
-  if (forward.closed) return { label: 'Stopped', variant: 'secondary' as const }
-  if (forward.ready) return { label: 'Active', variant: 'default' as const }
-  return { label: 'Connecting', variant: 'outline' as const }
+function stateOf(live?: LiveForward): Row['state'] {
+  if (!live) return 'stopped'
+  if (live.error) return 'error'
+  if (live.closed) return 'stopped'
+  return live.ready ? 'active' : 'connecting'
 }
 
-function since(value?: string) {
-  if (!value) return '—'
-  const started = new Date(value)
-  if (Number.isNaN(started.getTime()) || started.getFullYear() < 2000) return '—'
-  const minutes = Math.floor((Date.now() - started.getTime()) / 60000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  return hours < 24 ? `${hours}h ${minutes % 60}m ago` : `${Math.floor(hours / 24)}d ago`
+/** Join remembered forwards with what the backend is running right now. */
+export function buildRows(saved: SavedForward[], live: LiveForward[]): Row[] {
+  const bySession = new Map(live.map((l) => [l.sessionId, l]))
+  const used = new Set<string>()
+  const rows: Row[] = saved.map((s) => {
+    const l = s.sessionId ? bySession.get(s.sessionId) : undefined
+    if (l) used.add(l.sessionId)
+    return {
+      id: s.id,
+      saved: s,
+      live: l,
+      resource: s.resource,
+      namespace: s.namespace,
+      name: s.name,
+      local: l?.ports?.[0]?.Local ?? s.local,
+      remote: s.remote,
+      state: stateOf(l),
+    }
+  })
+  for (const l of live) {
+    if (used.has(l.sessionId)) continue
+    rows.push({
+      id: l.sessionId,
+      live: l,
+      resource: l.resource || 'pods',
+      namespace: l.namespace || '',
+      name: l.name || l.sessionId.slice(0, 8),
+      local: l.ports?.[0]?.Local,
+      remote: l.ports?.[0]?.Remote,
+      state: stateOf(l),
+    })
+  }
+  return rows
 }
 
-function resourcePath(forward: PortForward) {
-  if (!forward.resource || !forward.name) return null
-  const resource = forward.resource.endsWith('s') ? forward.resource : `${forward.resource}s`
-  return `/${resource}/${forward.namespace}/${forward.name}`
+const DOT: Record<Row['state'], string> = {
+  active: 'bg-green-500',
+  connecting: 'bg-amber-500 animate-pulse',
+  stopped: 'bg-muted-foreground/50',
+  error: 'bg-destructive',
 }
 
 export function PortForwardsPage() {
-  const [items, setItems] = useState<PortForward[]>([])
+  const [saved, setSaved] = useState<SavedForward[]>([])
+  const [live, setLive] = useState<LiveForward[]>([])
+  const [filter, setFilter] = useState<Filter>('all')
+  const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [stopping, setStopping] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const transport = getDBXTransport()
-    if (!transport) {
-      setError('No Kubernetes connection is open.')
-      setLoading(false)
-      return
-    }
     try {
-      const result = await transport.rpc<PortForward[]>('port-forward/list', {})
-      setItems(Array.isArray(result) ? result : [])
+      const [s, l] = await Promise.all([loadSavedForwards(), listLiveForwards()])
+      setSaved(s)
+      setLive(l)
       setError('')
     } catch (reason) {
-      setError(String(reason))
-    } finally {
-      setLoading(false)
+      setError(reason instanceof Error ? reason.message : String(reason))
     }
   }, [])
 
   useEffect(() => {
     void load()
     const timer = setInterval(() => void load(), POLL_MS)
-    return () => clearInterval(timer)
+    const onChange = () => void load()
+    window.addEventListener(FORWARDS_CHANGED, onChange)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener(FORWARDS_CHANGED, onChange)
+    }
   }, [load])
 
-  const stop = async (sessionId: string) => {
-    const transport = getDBXTransport()
-    if (!transport) return
-    setStopping(sessionId)
+  const rows = useMemo(() => buildRows(saved, live), [saved, live])
+  const counts = {
+    all: rows.length,
+    active: rows.filter((r) => r.state === 'active' || r.state === 'connecting').length,
+    stopped: rows.filter((r) => r.state === 'stopped' || r.state === 'error').length,
+  }
+  const shown = rows.filter((r) =>
+    filter === 'all'
+      ? true
+      : filter === 'active'
+        ? r.state === 'active' || r.state === 'connecting'
+        : r.state === 'stopped' || r.state === 'error'
+  )
+
+  const run = async (id: string, action: () => Promise<unknown>) => {
+    setBusy(id)
     try {
-      await transport.rpc('port-forward/close', { sessionId })
-      setItems((old) => old.filter((item) => item.sessionId !== sessionId))
-      toast.success('Port forward stopped')
+      await action()
     } catch (reason) {
-      toast.error(String(reason))
+      toast.error(reason instanceof Error ? reason.message : String(reason))
     } finally {
-      setStopping(null)
+      setBusy(null)
       void load()
     }
   }
 
-  const stopAll = async () => {
-    for (const item of items.filter((i) => !i.closed)) await stop(item.sessionId)
-  }
+  const play = (row: Row) =>
+    run(row.id, async () => {
+      if (!row.saved) return
+      const { forward } = await startForward({
+        resource: row.saved.resource as ForwardResource,
+        namespace: row.saved.namespace,
+        name: row.saved.name,
+        remote: row.saved.remote,
+      })
+      toast.success(`Forwarding ${forwardUrl(forward.local)} → ${row.name}:${row.saved.remote}`)
+    })
+
+  const stop = (row: Row) => run(row.id, () => stopForward(row.live?.sessionId))
+
+  const remove = (row: Row) =>
+    run(row.id, async () => {
+      if (row.saved) await removeForwards([row.saved.id])
+      else await stopForward(row.live?.sessionId)
+    })
+
+  const clearStopped = () =>
+    run('clear', async () => {
+      const ids = rows.filter((r) => r.saved && (r.state === 'stopped' || r.state === 'error')).map((r) => r.saved!.id)
+      if (ids.length) await removeForwards(ids)
+    })
 
   const copy = async (url: string) => {
     try {
@@ -114,29 +191,40 @@ export function PortForwardsPage() {
     }
   }
 
-  const active = items.filter((item) => !item.closed && !item.error).length
+  const chip = (value: Filter, label: string, count: number, tone?: string) => (
+    <button
+      type="button"
+      onClick={() => setFilter(value)}
+      aria-pressed={filter === value}
+      className={cn(
+        'rounded-full border px-3 py-0.5 text-sm transition-colors',
+        filter === value ? 'border-foreground/40 bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground',
+        tone
+      )}
+    >
+      {label} {count}
+    </button>
+  )
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Port Forwards</h1>
-          <p className="text-sm text-muted-foreground">
-            {active} active · Forwards listen on 127.0.0.1 and keep running until you stop them.
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-semibold">Port Forwards</h1>
         <div className="flex items-center gap-2">
-          <RefreshButton onClick={() => void load()} />
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={!active || stopping !== null}
-            onClick={() => void stopAll()}
-          >
-            <IconPlayerStop className="size-4" />
-            Stop all
-          </Button>
+          {chip('all', 'All', counts.all)}
+          {chip('active', 'Active', counts.active, counts.active ? 'text-green-600 dark:text-green-400' : undefined)}
+          {chip('stopped', 'Stopped', counts.stopped)}
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto"
+          disabled={!counts.stopped || busy !== null}
+          onClick={() => void clearStopped()}
+        >
+          <IconTrash className="size-4" />
+          Clear Stopped
+        </Button>
       </div>
 
       {error && (
@@ -145,12 +233,12 @@ export function PortForwardsPage() {
         </p>
       )}
 
-      {!loading && items.length === 0 && !error ? (
+      {rows.length === 0 && !error ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-          <IconPlugConnected className="size-8" />
-          <p className="font-medium text-foreground">No port forwards running</p>
+          <IconArrowsLeftRight className="size-8" />
+          <p className="font-medium text-foreground">No port forwards yet</p>
           <p className="text-sm">
-            Start one from the Port forward button on a Pod, Service or Deployment detail page.
+            Use the forward button on a Pod, Service or Deployment row. Forwards you start are remembered here.
           </p>
         </div>
       ) : (
@@ -158,74 +246,88 @@ export function PortForwardsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Target</TableHead>
+                <TableHead className="w-16">Status</TableHead>
+                <TableHead>Name</TableHead>
                 <TableHead>Namespace</TableHead>
-                <TableHead>Local → Remote</TableHead>
-                <TableHead>Pod</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Started</TableHead>
+                <TableHead>Kind</TableHead>
+                <TableHead>Ports</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => {
-                const status = statusOf(item)
-                const path = resourcePath(item)
-                const target = item.name ? `${item.resource ?? 'pods'}/${item.name}` : item.sessionId.slice(0, 8)
+              {shown.map((row) => {
+                const running = row.state === 'active' || row.state === 'connecting'
+                const url = row.local ? forwardUrl(row.local) : ''
                 return (
-                  <TableRow key={item.sessionId}>
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <span
+                        className={cn('inline-block size-2.5 rounded-full', DOT[row.state])}
+                        title={row.live?.error || row.state}
+                        aria-label={row.state}
+                      />
+                    </TableCell>
                     <TableCell className="font-medium">
-                      {path ? (
-                        <Link className="text-primary hover:underline" to={path}>
-                          {target}
-                        </Link>
-                      ) : (
-                        target
+                      <Link className="hover:underline" to={`/${row.resource}/${row.namespace}/${row.name}`}>
+                        {row.name}
+                      </Link>
+                      {row.live?.pod && row.resource !== 'pods' && (
+                        <div className="text-xs text-muted-foreground">via {row.live.pod}</div>
                       )}
                     </TableCell>
-                    <TableCell>{item.namespace || '—'}</TableCell>
-                    <TableCell className="font-mono text-sm">
-                      {item.ports?.length
-                        ? item.ports.map((port) => {
-                            const url = `http://127.0.0.1:${port.Local}`
-                            return (
-                              <div key={`${port.Local}:${port.Remote}`} className="flex items-center gap-1">
-                                <span>127.0.0.1:{port.Local} → {port.Remote}</span>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="size-6"
-                                  aria-label={`Copy ${url}`}
-                                  onClick={() => void copy(url)}
-                                >
-                                  <IconCopy className="size-3.5" />
-                                </Button>
-                              </div>
-                            )
-                          })
-                        : '—'}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{item.pod || '—'}</TableCell>
+                    <TableCell>{row.namespace || '—'}</TableCell>
                     <TableCell>
-                      <Badge variant={status.variant} title={item.error}>
-                        {status.label}
-                      </Badge>
+                      <Badge variant="outline">{KIND[row.resource] ?? row.resource}</Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{since(item.startedAt)}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex items-center gap-1.5 rounded bg-muted px-2 py-0.5 font-mono text-sm">
+                        {row.local ?? '—'} <IconArrowsLeftRight className="size-3.5 opacity-60" /> {row.remote ?? '—'}
+                      </span>
+                      {row.state === 'error' && row.live?.error && (
+                        <div className="mt-1 max-w-xs truncate text-xs text-destructive" title={row.live.error}>
+                          {row.live.error}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={stopping === item.sessionId}
-                        onClick={() => void stop(item.sessionId)}
-                      >
-                        <IconPlayerStop className="size-4" />
-                        {item.closed || item.error ? 'Remove' : 'Stop'}
-                      </Button>
+                      <div className="inline-flex items-center gap-0.5">
+                        {running && url && (
+                          <Button variant="ghost" size="icon" className="size-8" aria-label={`Copy ${url}`} title={`Copy ${url}`} onClick={() => void copy(url)}>
+                            <IconCopy className="size-4" />
+                          </Button>
+                        )}
+                        {running ? (
+                          <Button variant="ghost" size="icon" className="size-8" aria-label="Stop" title="Stop" disabled={busy === row.id} onClick={() => void stop(row)}>
+                            <IconPlayerStop className="size-4" />
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-green-600 dark:text-green-400"
+                            aria-label="Start"
+                            title="Start"
+                            disabled={busy === row.id || !row.saved}
+                            onClick={() => void play(row)}
+                          >
+                            <IconPlayerPlay className="size-4" />
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="icon" className="size-8" aria-label="Delete" title="Delete" disabled={busy === row.id} onClick={() => void remove(row)}>
+                          <IconTrash className="size-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 )
               })}
+              {shown.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                    Nothing here.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </div>
