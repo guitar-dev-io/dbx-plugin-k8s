@@ -9,7 +9,7 @@
 **在 DBX 中连接、查看和管理 Kubernetes 集群**
 
 [![DBX](https://img.shields.io/badge/DBX-%3E%3D0.6.59-4c8bf5)](https://github.com/t8y2/dbx)
-[![Version](https://img.shields.io/badge/Version-0.1.46-2ea44f)](./manifest.json)
+[![Version](https://img.shields.io/badge/Version-0.1.47-2ea44f)](./manifest.json)
 [![License](https://img.shields.io/github/license/eryajf/dbx-plugin-k8s)](./LICENSE)
 [![GitHub](https://img.shields.io/badge/GitHub-eryajf%2Fdbx--plugin--k8s-181717?logo=github)](https://github.com/eryajf/dbx-plugin-k8s)
 
@@ -86,7 +86,7 @@ Kubeconfig 连接支持通过 DBX 的 SSH 跳板或 SOCKS5 传输层访问 API S
 3. 点击 **测试连接**，确认 API Server 可访问且凭据有效。
 4. 点击 **连接**，进入 Kubernetes 工作台。
 
-插件当前版本为 <code>0.1.46</code>，要求 DBX <code>>=0.6.59</code>。集群账号需要拥有对应资源的 Kubernetes RBAC 权限；如果只需要查看，可以使用只读权限。日志、终端、文件操作、端口转发、节点维护和资源变更分别需要额外的 Kubernetes 权限。
+插件当前版本为 <code>0.1.47</code>，要求 DBX <code>>=0.6.59</code>。集群账号需要拥有对应资源的 Kubernetes RBAC 权限；如果只需要查看，可以使用只读权限。日志、终端、文件操作、端口转发、节点维护和资源变更分别需要额外的 Kubernetes 权限。
 
 
 ### 外部 MCP 工具
